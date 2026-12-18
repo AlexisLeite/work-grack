@@ -1,0 +1,156 @@
+import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { Moon, Sun, SunMoon } from 'lucide-react';
+import { api } from './api.js';
+import Drawer from './Drawer.jsx';
+import List from './List.jsx';
+import Work from './Work.jsx';
+
+const THEMES = [
+  { id: 'system', label: 'automático', Icon: SunMoon },
+  { id: 'light', label: 'claro', Icon: Sun },
+  { id: 'dark', label: 'oscuro', Icon: Moon },
+];
+
+const currentPage = () => (location.hash === '#/tareas' ? 'list' : 'work');
+
+// Las tarjetas se reacomodan con View Transitions donde el navegador las soporta.
+function animate(update) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return update();
+  const transition = document.startViewTransition(() => flushSync(update));
+  transition.ready.catch(() => {}); // se aborta si la pestaña está oculta; el cambio igual se aplica
+  return transition;
+}
+
+// Al cambiar de pantalla, la vieja sale y la nueva entra deslizándose hacia el lado de la pestaña elegida.
+function animateTab(direction, update) {
+  const root = document.documentElement;
+  root.dataset.tab = direction;
+  const transition = animate(update);
+  if (!transition) return delete root.dataset.tab;
+  transition.finished.catch(() => {}).finally(() => { if (root.dataset.tab === direction) delete root.dataset.tab; });
+}
+
+export default function App() {
+  const [data, setData] = useState(null);
+  const [page, setPage] = useState(currentPage);
+  const [drawer, setDrawer] = useState(null); // { task } | { task: null }
+  const [toast, setToast] = useState(null);
+  const timer = useRef(0);
+  const shown = useRef(page);
+
+  const notify = (text, undo) => {
+    clearTimeout(timer.current);
+    setToast({ text, undo });
+    timer.current = setTimeout(() => setToast(null), 6000);
+  };
+  const load = () => api.state().then(setData).catch((e) => notify(e.message));
+
+  useEffect(() => {
+    const onHash = () => {
+      const next = currentPage();
+      if (next === shown.current) return;
+      shown.current = next;
+      animateTab(next === 'list' ? 'forward' : 'back', () => setPage(next));
+    };
+    const onVisible = () => document.visibilityState === 'visible' && load();
+    addEventListener('hashchange', onHash);
+    document.addEventListener('visibilitychange', onVisible);
+    load();
+    return () => { removeEventListener('hashchange', onHash); document.removeEventListener('visibilitychange', onVisible); };
+  }, []);
+
+  useEffect(() => { if (data) document.documentElement.dataset.theme = data.theme; }, [data?.theme]);
+
+  const attempt = async (fn) => { try { await fn(); } catch (e) { notify(e.message); load(); } };
+  const putTask = (task) => setData((d) => ({
+    ...d,
+    tasks: d.tasks.some((t) => t.id === task.id) ? d.tasks.map((t) => (t.id === task.id ? task : t)) : [task, ...d.tasks],
+  }));
+  const putProjects = (fn) => setData((d) => ({ ...d, projects: fn(d.projects).sort((a, b) => a.name.localeCompare(b.name, 'es')) }));
+
+  const updateTask = (task, patch) => attempt(async () => {
+    const next = await api.updateTask(task.id, patch);
+    if (!patch.status) return putTask(next);
+    animate(() => putTask(next));
+    if (page === 'work') {
+      notify(patch.status === 'done' ? 'Tarea completada' : 'Enviada a pendientes', () => {
+        setToast(null);
+        attempt(async () => { const back = await api.updateTask(task.id, { status: task.status }); animate(() => putTask(back)); });
+      });
+    }
+  });
+  // Orden manual: se aplica al instante y después se confirma con el servidor.
+  const moveTask = (task, position, { animated } = {}) => {
+    const apply = () => putTask({ ...task, position });
+    if (animated) animate(apply); else apply();
+    attempt(async () => putTask(await api.updateTask(task.id, { position })));
+  };
+  // Cada tarea tiene su cronómetro y pueden correr varios en paralelo.
+  const timeTask = (task, running) => attempt(async () => {
+    const { tasks } = await api.setTimer(task.id, running);
+    tasks.forEach(putTask);
+  });
+  const deleteTask = (task) => attempt(async () => {
+    await api.deleteTask(task.id);
+    setData((d) => ({ ...d, tasks: d.tasks.filter((t) => t.id !== task.id) }));
+  });
+
+  const createProject = async (name) => {
+    const project = await api.createProject(name);
+    putProjects((list) => [...list, project]);
+    return project;
+  };
+  const projectActions = {
+    onCreate: createProject,
+    onRename: async (id, name) => {
+      const project = await api.renameProject(id, name);
+      putProjects((list) => list.map((p) => (p.id === id ? project : p)));
+    },
+    onDelete: (id) => attempt(async () => {
+      await api.deleteProject(id);
+      setData((d) => ({
+        ...d, projects: d.projects.filter((p) => p.id !== id), activeProjectId: d.activeProjectId === id ? null : d.activeProjectId,
+      }));
+    }),
+    onSelect: (id) => attempt(async () => {
+      await api.setActiveProject(id);
+      setData((d) => ({ ...d, activeProjectId: id }));
+    }),
+  };
+
+  const theme = THEMES.find((t) => t.id === data?.theme);
+  const nextTheme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  const themeLabel = `Tema ${theme?.label}. Cambiar a ${nextTheme.label}`;
+  const changeTheme = () => attempt(async () => {
+    await api.setTheme(nextTheme.id);
+    setData((d) => ({ ...d, theme: nextTheme.id }));
+  });
+
+  const common = { data, onUpdate: updateTask, onOpen: (task) => setDrawer({ task }), onNew: () => setDrawer({ task: null }) };
+
+  return (
+    <>
+      <nav aria-label="Pantallas">
+        <a href="#/trabajo" aria-current={page === 'work' ? 'page' : undefined}>Trabajo{page === 'work' && <i className="tab-line" />}</a>
+        <a href="#/tareas" aria-current={page === 'list' ? 'page' : undefined}>Lista de tareas{page === 'list' && <i className="tab-line" />}</a>
+        {theme && <button className="icon" title={themeLabel} aria-label={themeLabel} onClick={changeTheme}><theme.Icon /></button>}
+      </nav>
+      {data && (page === 'work'
+        ? <Work {...common} projectActions={projectActions} onMove={moveTask} onTimer={timeTask} />
+        : <List {...common} onDelete={deleteTask} />)}
+      {drawer && (
+        <Drawer task={drawer.task} projects={data.projects}
+          defaultProjectId={data.activeProjectId ?? data.tasks[0]?.projectId ?? data.projects[0].id}
+          onCreateProject={createProject} onClose={() => setDrawer(null)}
+          onSave={async (values) => {
+            const saved = drawer.task ? await api.updateTask(drawer.task.id, values) : await api.createTask(values);
+            if (drawer.task) putTask(saved); else animate(() => putTask(saved));
+          }} />
+      )}
+      <div className="toast-region" role="status">
+        {toast && <div className="toast">{toast.text}{toast.undo && <button onClick={toast.undo}>Deshacer</button>}</div>}
+      </div>
+    </>
+  );
+}
