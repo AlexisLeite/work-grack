@@ -120,6 +120,10 @@ try {
       requestInit: { headers: { Authorization: "Bearer " + t.access_token } },
     }),
   );
+  assert.match(sdk.getInstructions(), /list_projects/);
+  assert.match(sdk.getInstructions(), /update_task/);
+  assert.match(sdk.getInstructions(), /todas las casillas estén marcadas/);
+  assert.doesNotMatch(sdk.getInstructions(), /delete_task/);
   const tools = (await sdk.listTools()).tools;
   assert.ok(!tools.some((x) => x.name === "delete_task"));
   const call = async (name, args = {}) => {
@@ -165,6 +169,15 @@ try {
       })
     ).status;
   assert.equal(await status(next), 401);
+  await p.keyboard.press('Escape');
+  await p.locator('.integrations').waitFor({state:'detached'});
+  for (const [name, sign] of [['Proyectos',1],['Usuarios',1],['Proyectos',-1],['Lista de tareas',-1],['Usuarios',1],['Trabajo',-1]]) {
+    await p.getByRole('link',{name,exact:true}).click();
+    await p.waitForFunction(() => document.getAnimations().some(a=>a.animationName==='page-in'));
+    const distance=await p.evaluate(()=>new DOMMatrix(document.getAnimations().find(a=>a.animationName==='page-in').effect.getKeyframes()[0].transform).m41);
+    assert.equal(Math.sign(distance),sign,name);
+    await p.waitForFunction(()=>!document.documentElement.dataset.tab);
+  }
   await (await import("./board.mjs")).checkBoard(p);
   const legacy = new DatabaseSync(dir + "/db");
   legacy
