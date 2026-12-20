@@ -14,6 +14,7 @@ export async function checkBoard(p) {
     for (let i = 0; i < 15; i++)
       await post("tasks", {
         title: "Fila " + i,
+        body: i === 2 ? "- [ ] Pendiente\n- [x] Terminada" : "",
         projectId: 1,
         status: i === 0 ? "done" : i === 1 ? "pending" : "in_progress",
       });
@@ -21,6 +22,27 @@ export async function checkBoard(p) {
   await globalThis.snapshot?.(p);
   await p.reload();
   const button = (name) => p.getByRole("button", { name, exact: true });
+  await p.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  async function copyPrompt(title, project) {
+    const card = p.locator(".card").filter({ has: p.getByText(title, { exact: true }) });
+    await card.hover();
+    await card.getByRole("button", { name: "Copiar prompt" }).click();
+    await p.getByText("Prompt copiado").waitFor();
+    assert.equal(await p.evaluate(() => navigator.clipboard.readText()),
+      "Arregla la tarea `" + title + "` del mcp de work stuff uy, del proyecto `" + project + "`. Al terminar haz commit y push y marca la tarjeta como completada");
+    assert.equal(await p.locator(".drawer").count(), 0);
+    return card;
+  }
+  const card = await copyPrompt("Fila 2", "Pruebas");
+  const boxes = await card.locator("li.task").evaluateAll(items => items.map(item => {
+    const box = item.querySelector("input");
+    const rect = box.getBoundingClientRect();
+    const line = item.querySelector("p").getBoundingClientRect();
+    return { checked: box.checked, aligned: Math.abs(rect.y + rect.height / 2 - line.y - line.height / 2) < 2,
+      square: Math.abs(rect.width - rect.height) < 1 };
+  }));
+  assert.deepEqual(boxes, [false, true].map(checked => ({ checked, aligned: true, square: true })));
+  await p.evaluate(() => scrollTo(0, 0));
   await p.locator(".card-text").first().hover();
   await p.mouse.wheel(0, 500);
   await p.waitForFunction(() => scrollY > 0);
@@ -36,6 +58,7 @@ export async function checkBoard(p) {
     await p.locator(".drawer").waitFor({ state: "detached" });
     await p.getByText(shortcut, { exact: true }).waitFor();
   }
+  await copyPrompt("Control+s", "Segundo");
   await button("Nueva tarea").click();
   await p.keyboard.press("Escape");
   await p.locator(".drawer[data-closing]").waitFor({ state: "attached" });
