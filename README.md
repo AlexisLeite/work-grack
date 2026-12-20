@@ -39,3 +39,11 @@ Configurá un servidor Streamable HTTP en `https://work.stuff.uy/mcp` con OAuth 
 El permiso read es obligatorio. write permite editar tareas, timers controla la medición y delete permite borrar tareas con su historial. El acceso dura una sesión, 30 días o hasta revocarlo desde el botón Integraciones MCP. Los tokens de acceso se renuevan cada hora con rotación del token de renovación.
 
 Para probar con una base descartable ejecutá `npx playwright install chromium` y `node tests/mcp.mjs` después de compilar. El puerto 14189 debe estar libre.
+
+## Proyectos y cuentas
+
+Solo alexis puede generar enlaces de registro en Proyectos. Cada enlace es de un solo uso y vence en 24 horas. Crear una cuenta no da acceso a ningún proyecto. El propietario invita por nombre de usuario y la persona acepta o rechaza desde Proyectos. El selector de la cabecera se aplica a Trabajo y Lista de tareas.
+
+## Pruebas
+
+Ejecutá `npm ci`, `npx playwright install chromium` y `npm test`. Para usar un Chromium existente definí `CHROME` con la ruta al ejecutable. La suite compila en un directorio separado, utiliza bases temporales y verifica al menos un 85 % de cobertura global de líneas de src y server. El informe queda en `coverage/index.html`.
