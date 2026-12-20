@@ -1,3 +1,5 @@
+import { integrations } from './oauth.js';
+import { auth } from './auth.js';
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
@@ -5,9 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { openDb } from './db.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const dist = join(root, 'dist');
+const dist = join(root, process.env.DIST_DIR || 'dist');
 const PORT = Number(process.env.PORT ?? 4173);
-const store = openDb(process.env.DB_PATH ?? join(root, 'data', 'tareas.db'));
+const dbPath = process.env.DB_PATH ?? join(root, 'data', 'tareas.db');
+const store = openDb(dbPath);
 
 const MB = 1024 * 1024;
 const IMAGES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']);
@@ -38,7 +41,7 @@ async function readBody(req, limit) {
 async function readJson(req) {
   // Exigir JSON obliga a un preflight CORS: otra web no puede escribir en esta API.
   if (!req.headers['content-type']?.startsWith('application/json')) throw new HttpError(415, 'Se esperaba JSON.');
-  const buffer = await readBody(req, 2 * MB);
+  const buffer = await readBody(req, req.url.split('?')[0] === '/api/login' ? 4096 : 2 * MB);
   try {
     const data = JSON.parse(buffer);
     if (data && typeof data === 'object') return data;
@@ -156,7 +159,7 @@ async function api(req, res, path) {
     case 'GET /api/attachments/:id': {
       const file = store.attachment(id);
       if (!file) throw new HttpError(404, 'Imagen no encontrada.');
-      res.writeHead(200, { 'content-type': file.mimeType, 'cache-control': 'private, max-age=31536000, immutable' });
+      res.writeHead(200, { 'content-type': file.mimeType, 'cache-control': 'private, no-store' });
       return res.end(file.data);
     }
     default:
@@ -173,17 +176,38 @@ function serveStatic(res, path) {
     'cache-control': path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache',
   });
   // El tema va en el HTML para que la página no destelle en claro al cargar.
-  if (extname(file) === '.html') res.end(readFileSync(file, 'utf8').replace('<html ', `<html data-theme="${store.theme()}" `));
+  if (extname(file) === '.html') res.end(readFileSync(file, 'utf8').replace('<html ', `<html data-theme="${'system'}" `));
   else createReadStream(file).pipe(res);
 }
 
+const authorize = auth(dbPath,readJson,json);
+const mcp = integrations(dbPath,process.env.APP_ORIGIN || 'http://127.0.0.1:'+PORT,store,readJson,json);
 const server = createServer(async (req, res) => {
   res.setHeader('x-content-type-options', 'nosniff');
   try {
     // Evita DNS rebinding: solo se atiende a nombres locales.
     if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host ?? '')) throw new HttpError(403, 'Host no permitido.');
     const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (path.startsWith('/api/')) await api(req, res, path);
+    if (process.env.APP_ORIGIN && req.headers['x-forwarded-proto'] === 'http') {
+      res.writeHead(308, {location: process.env.APP_ORIGIN + '/'});
+      return res.end();
+    }
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('X-Frame-Options','DENY');
+    if (['/authorize','/register','/token','/revoke','/mcp'].includes(path) || path.startsWith('/.well-known/')) {
+      return mcp.app(req,res);
+    }
+    if (path.startsWith('/api/')) {
+      if(path==='/api/events' && req.method==='GET'){
+        if(await authorize(req,res,path))mcp.subscribe(req,res);
+        return;
+      }
+      if (path === '/api/integrations') {
+        if(await authorize(req,res,path)) await mcp.manage(req,res);
+        return;
+      }
+      if (await authorize(req,res,path)) await api(req, res, path);
+    }
     else serveStatic(res, path);
   } catch (e) {
     const status = e.status ?? (e instanceof URIError ? 400 : 500);

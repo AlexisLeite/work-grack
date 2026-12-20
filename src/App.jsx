@@ -1,6 +1,7 @@
+import { Integrations } from './Integrations.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Moon, Sun, SunMoon } from 'lucide-react';
+import { Moon, Sun, SunMoon, LogOut, Plug } from 'lucide-react';
 import { api } from './api.js';
 import Drawer from './Drawer.jsx';
 import List from './List.jsx';
@@ -32,6 +33,7 @@ function animateTab(direction, update) {
 }
 
 export default function App() {
+  const [integrations,showIntegrations] = useState(false);
   const [data, setData] = useState(null);
   const [page, setPage] = useState(currentPage);
   const [drawer, setDrawer] = useState(null); // { task } | { task: null }
@@ -56,8 +58,10 @@ export default function App() {
     const onVisible = () => document.visibilityState === 'visible' && load();
     addEventListener('hashchange', onHash);
     document.addEventListener('visibilitychange', onVisible);
+    const events = new EventSource('/api/events');
+    events.onmessage = load;
     load();
-    return () => { removeEventListener('hashchange', onHash); document.removeEventListener('visibilitychange', onVisible); };
+    return () => { events.close(); removeEventListener('hashchange', onHash); document.removeEventListener('visibilitychange', onVisible); };
   }, []);
 
   useEffect(() => { if (data) document.documentElement.dataset.theme = data.theme; }, [data?.theme]);
@@ -135,7 +139,10 @@ export default function App() {
         <a href="#/trabajo" aria-current={page === 'work' ? 'page' : undefined}>Trabajo{page === 'work' && <i className="tab-line" />}</a>
         <a href="#/tareas" aria-current={page === 'list' ? 'page' : undefined}>Lista de tareas{page === 'list' && <i className="tab-line" />}</a>
         {theme && <button className="icon" title={themeLabel} aria-label={themeLabel} onClick={changeTheme}><theme.Icon /></button>}
+        <button className="icon" style={{marginLeft:0}} title="Integraciones MCP" aria-label="Integraciones MCP" onClick={()=>showIntegrations(true)}><Plug /></button>
+        <button className="icon" style={{marginLeft:0}} title="Cerrar sesión" aria-label="Cerrar sesión" onClick={async()=>{if((await fetch("/api/logout",{method:"POST"})).ok) location.replace("/");}}><LogOut /></button>
       </nav>
+      {integrations && <Integrations close={()=>showIntegrations(false)} />}
       {data && (page === 'work'
         ? <Work {...common} projectActions={projectActions} onMove={moveTask} onTimer={timeTask} />
         : <List {...common} onDelete={deleteTask} />)}

@@ -6,6 +6,7 @@ async function request(method, path, body, headers) {
     throw new Error('No hay conexión con la app. Revisá que el servidor siga corriendo.');
   }
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401) location.reload();
   if (!res.ok) throw new Error(data.error ?? 'Algo falló en el servidor.');
   return data;
 }

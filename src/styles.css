@@ -82,7 +82,7 @@ input:not([type=file]), select { min-height: 40px; padding: 0 12px; border-radiu
 
 /* Tarjetas: cartulina de color con tinta oscura, igual en ambos temas */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px; }
-.card { --ink: #1B1E23; color: var(--ink); --title-h: 34px; --s: .72; --t: 320ms var(--ease); position: relative; height: 264px; overflow: hidden; container-type: size;
+.card { --ink: #1B1E23; --completed: color-mix(in srgb, var(--ink) 86%, var(--c)); color: var(--ink); --title-h: 34px; --s: .72; --t: 320ms var(--ease); position: relative; height: 264px; overflow: hidden; container-type: size;
   border-radius: 18px; background: light-dark(var(--c), color-mix(in oklab, var(--c) 90%, #000)); cursor: pointer;
   transition: background-color 200ms, box-shadow 200ms, scale 200ms var(--ease); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .card[data-dragging] { z-index: 3; cursor: grabbing; scale: 1.03; box-shadow: 0 18px 40px rgb(20 23 27 / .22); }
@@ -151,7 +151,7 @@ input:not([type=file]), select { min-height: 40px; padding: 0 12px; border-radiu
 .prose li.task input { width: 1.05em; height: 1.05em; margin: 0; accent-color: var(--ink); cursor: pointer; }
 .prose li.task input:disabled { cursor: default; opacity: 1; }
 .prose li.task > div { flex: 1; min-width: 0; }
-.prose li.task[data-checked=true] > div > p { color: var(--muted); text-decoration: line-through; }
+.prose li.task[data-checked=true] > div > p { color: var(--completed, var(--muted)); text-decoration: line-through; }
 .prose a { color: inherit; text-underline-offset: 2px; }
 .prose code { font: .92em ui-monospace, Menlo, Consolas, monospace; background: color-mix(in srgb, currentColor 9%, transparent); border-radius: 4px; padding: .1em .3em; }
 .prose pre { background: color-mix(in srgb, currentColor 9%, transparent); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; }
@@ -261,3 +261,23 @@ input.link-input { flex: 1; min-height: 32px; margin-right: 6px; border-radius: 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, ::backdrop { animation-duration: 1ms !important; transition-duration: 1ms !important; transition-delay: 0s !important; }
 }
+
+.access {display:grid;place-items:center;min-height:100dvh;padding:24px}
+.access form {display:grid;gap:18px;width:min(350px,100%);padding:30px;border-radius:22px;border:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.access h1 {font-size:26px;margin:0 0 6px}
+.access label {display:grid;gap:7px;font-weight:550}
+.access input,.access button {font:inherit;border-radius:10px;padding:12px;width:100%;color:inherit;background:transparent;border:1px solid color-mix(in srgb,currentColor 28%,transparent)}
+.access button {background:#edbe45;color:#1b1e23;font-weight:650;border:0}
+.access [role=alert] {color:#cf5944}
+@media(prefers-reduced-motion:no-preference){.access form,.access [role=alert]{animation:appear-login .18s ease-out}@keyframes appear-login{from{opacity:0;transform:translateY(4px)}}}
+
+.integrations {margin:auto;width:min(440px,94vw);max-height:90dvh;overflow:auto;overflow-wrap:anywhere;padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink)}
+.integrations::backdrop {background:#090c1166}
+.integrations[open],.integrations form,.integrations section {display:grid;gap:16px}
+.integrations section {border-top:1px solid var(--line);padding-top:14px;gap:8px}
+.integrations label,.integrations footer {display:flex;gap:10px;align-items:center}
+.integrations input {width:17px;height:17px;accent-color:var(--ink)}
+.integrations footer {justify-content:flex-end}
+.integrations select,.integrations button {color:inherit;font:inherit;background:var(--bg);padding:9px 12px;border-radius:10px;border:none;min-width:0}
+.integrations .approve {background:#edbe45;color:#1b1e23;font-weight:600}
+@media(prefers-reduced-motion:no-preference){.integrations[open],.integrations section,.integrations form {animation:appear-login .18s ease-out}}

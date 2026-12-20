@@ -1,14 +1,17 @@
 # Tareas
 
-Gestor de tareas personal. Corre en tu computadora, sin usuarios ni login.
+Gestor de tareas personal. La cuenta alexis autoriza el acceso web y las integraciones MCP.
 
 ## Usarla
 
-Necesitás Node.js 22.13 o superior. La interfaz ya viene compilada, no hace falta instalar nada más.
+Necesitás Node.js 22.13 o superior. La interfaz ya viene compilada, instalá las dependencias del servidor con npm ci.
 
-    npm start
+    npm ci
+    umask 077
+    openssl rand -hex 32 > activation.key
+    ACTIVATION_FILE="$PWD/activation.key" npm start
 
-Abrí http://localhost:4173. Para usar otro puerto, definí la variable `PORT`.
+En la primera instalación abrí http://127.0.0.1:4173/#activar=CLAVE reemplazando CLAVE por el contenido de activation.key. La clave deja de servir al registrar la contraseña. Para publicar detrás de un proxy definí APP_ORIGIN con el origen HTTPS sin barra final y reenviá Host como localhost:PUERTO. Para usar otro puerto, definí la variable `PORT`.
 
 ## Actualizar a una versión nueva
 
@@ -26,5 +29,13 @@ La variable `DB_PATH` permite usar otro archivo. El esquema comentado está en `
     npm run dev      # interfaz con recarga automática, en otra
     npm run build    # recompila dist/
 
-- `server/`: API HTTP y SQLite, sin dependencias externas
+- `server/`: API HTTP y SQLite, OAuth y MCP
 - `src/`: interfaz en React; el editor ProseMirror está en `src/Editor.jsx`
+
+## MCP
+
+Configurá un servidor Streamable HTTP en `https://work.stuff.uy/mcp` con OAuth y registro dinámico de clientes. El navegador muestra el nombre declarado por el cliente y el origen de retorno. Verificá ese destino antes de autorizar. El nombre por sí solo no identifica al cliente.
+
+El permiso read es obligatorio. write permite editar tareas, timers controla la medición y delete permite borrar tareas con su historial. El acceso dura una sesión, 30 días o hasta revocarlo desde el botón Integraciones MCP. Los tokens de acceso se renuevan cada hora con rotación del token de renovación.
+
+Para probar con una base descartable ejecutá `npx playwright install chromium` y `node tests/mcp.mjs` después de compilar. El puerto 14189 debe estar libre.
