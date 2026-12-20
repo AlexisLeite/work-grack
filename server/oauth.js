@@ -18,7 +18,7 @@ export function integrations(path, origin, store, readJson, json) {
   const db = new DatabaseSync(path);
   db.exec(`PRAGMA busy_timeout=3000;
  CREATE TABLE IF NOT EXISTS oauth_client(id TEXT PRIMARY KEY, info TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS oauth_grant(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT,name TEXT,recipient TEXT,scope TEXT,duration TEXT,session TEXT,expires INTEGER,access TEXT UNIQUE,refresh TEXT UNIQUE,until_ms INTEGER,last_used INTEGER);`);
+ CREATE TABLE IF NOT EXISTS oauth_grant(id INTEGER PRIMARY KEY AUTOINCREMENT,client TEXT,name TEXT,recipient TEXT,scope TEXT,duration TEXT,session TEXT,expires INTEGER,access TEXT UNIQUE,refresh TEXT UNIQUE,until_ms INTEGER,last_used INTEGER,person INTEGER NOT NULL);`);
   const listeners = new Set();
   function subscribe(req, res) {
     res.writeHead(200, {
@@ -151,7 +151,7 @@ export function integrations(path, origin, store, readJson, json) {
         throw new InvalidGrantError();
       const id = db
         .prepare(
-          "INSERT INTO oauth_grant(client,name,recipient,scope,duration,session,expires) VALUES(?,?,?,?,?,?,?)",
+          "INSERT INTO oauth_grant(client,name,recipient,scope,duration,session,expires,person) VALUES(?,?,?,?,?,?,?,?)",
         )
         .run(
           r.client,
@@ -160,7 +160,7 @@ export function integrations(path, origin, store, readJson, json) {
           r.scope,
           r.duration,
           r.session,
-          r.expires,
+          r.expires,r.person,
         ).lastInsertRowid;
       return issue(id, r.scope);
     },
@@ -227,7 +227,7 @@ export function integrations(path, origin, store, readJson, json) {
       res,
       grant.scope.split(" "),
       current,
-      store,
+      store.forUser(grant.person),
       db,
       notify,
     );
@@ -244,12 +244,12 @@ export function integrations(path, origin, store, readJson, json) {
         200,
         db
           .prepare(
-            "SELECT id,name,recipient,scope,duration,last_used FROM oauth_grant ORDER BY id DESC",
+            "SELECT id,name,recipient,scope,duration,last_used FROM oauth_grant WHERE person=? ORDER BY id DESC",
           )
-          .all(),
+          .all(req.user),
       );
     if (req.method === "DELETE") {
-      db.prepare("DELETE FROM oauth_grant WHERE id=?").run(
+      db.prepare("DELETE FROM oauth_grant WHERE person=? AND id=?").run(req.user,
         url.searchParams.get("id"),
       );
       return json(res, 200, { ok: true });
@@ -263,7 +263,7 @@ export function integrations(path, origin, store, readJson, json) {
       });
     if (req.method === "GET")
       return json(res, 200, {
-        name: r.name,
+        username:req.username,name: r.name,
         recipient: r.recipient,
         scopes: r.scopes,
       });
@@ -284,7 +284,7 @@ export function integrations(path, origin, store, readJson, json) {
         return json(res, 400, { error: "Permisos inválidos" });
       const key = random();
       codes.set(key, {
-        ...r,
+        ...r,person:req.user,
         deadline: Date.now() + 60000,
         scope: [...new Set(data.scopes)].join(" "),
         duration,
@@ -298,5 +298,5 @@ export function integrations(path, origin, store, readJson, json) {
     }
     return json(res, 200, { redirect: dest.href });
   }
-  return { app, manage, subscribe };
+  return { app, manage, subscribe,notify };
 }

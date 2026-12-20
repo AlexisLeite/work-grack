@@ -16,6 +16,7 @@ const child = spawn("node", ["server/index.js"], {
   env: {
     ...process.env,
     APP_ORIGIN: base,
+    NODE_V8_COVERAGE: process.env.COVERAGE_DIR,
     PORT: "14189",
     DB_PATH: dir + "/db",
     ACTIVATION_FILE: dir + "/key",
@@ -32,13 +33,16 @@ try {
   ]);
   browser = await chromium.launch({ executablePath: process.env.CHROME });
   const p = await browser.newPage();
+  await globalThis.trackPage?.(p);
   p.setDefaultTimeout(5000);
   p.on("pageerror", console.error);
   await p.route(redirect + "**", (r) => r.fulfill({ body: "ok" }));
   await p.goto(base + "/#activar=testkey");
   const password = crypto.randomUUID();
+  await p.locator("[name=username]").fill("alexis");
   await p.locator("[name=password]").fill(password);
   await p.locator("[name=repeat]").fill(password);
+  await globalThis.snapshot?.(p);
   await p.locator("button").click();
   await p.getByLabel("Nombre del proyecto").fill("Pruebas");
   await p.getByText("Crear proyecto", {exact:true}).click();
@@ -80,8 +84,10 @@ try {
     });
   }
   async function approve(duration) {
-    await p.goto(url);
+    await globalThis.snapshot?.(p);
+  await p.goto(url);
     await p.locator("select").selectOption(duration);
+    await globalThis.snapshot?.(p);
     await p.getByText("Autorizar", { exact: true }).click();
     await p.waitForURL(redirect + "**");
     const q = new URL(p.url()).searchParams;
@@ -100,6 +106,7 @@ try {
     assert.equal((await token(form)).status, 400);
     return t;
   }
+  await globalThis.snapshot?.(p);
   await p.goto(url);
   await p.getByText("Cancelar", { exact: true }).click();
   await p.waitForURL(redirect + "**");
@@ -118,6 +125,7 @@ try {
     assert.ok(!r.isError, r.content[0].text);
     return JSON.parse(r.content[0].text);
   };
+  await globalThis.snapshot?.(p);
   await p.goto(base);
   await p.locator("nav").waitFor();
   const { projects } = await call("list_projects");
@@ -126,6 +134,10 @@ try {
     projectId: projects[0].id,
   });
   await p.getByText("MCP Test").first().waitFor();
+  assert.equal((await call('list_tasks')).total,1);
+  assert.equal((await call('search_tasks',{query:'MCP'})).total,1);
+  assert.equal((await call('get_task',{id})).title,'MCP Test');
+  await call('update_task',{id,body:'- [x] Probado'});
   await call("start_timer", { id });
   await call("stop_timer", { id });
   await call("get_time_report", {
@@ -152,13 +164,17 @@ try {
     ).status;
   assert.equal(await status(next), 401);
   await (await import("./board.mjs")).checkBoard(p);
+  await (await import("./projects.mjs")).checkProjects(p,browser,base);
   const session = await approve("session");
   assert.equal(await status(session), 405);
+  await globalThis.snapshot?.(p);
   await p.goto(base);
   await p.getByTitle("Cerrar sesión").click();
   await p.locator("[name=password]").waitFor();
   assert.equal(await status(session), 401);
+  await globalThis.snapshot?.(p);
   await p.goto(url);
+  await p.locator("[name=username]").fill("alexis");
   await p.locator("[name=password]").fill(password);
   await p.getByText("Entrar", { exact: true }).click();
   await p.getByText("Autorizar", { exact: true }).waitFor();
@@ -166,7 +182,9 @@ try {
     "OAuth, PKCE, MCP, SSE, refresh, revocación y cierre de sesión OK",
   );
 } finally {
+  await globalThis.endCoverage?.();
   await browser?.close();
   child.kill();
+  if(child.exitCode===null) await once(child,"exit");
   fs.rmSync(dir, { recursive: true, force: true });
 }

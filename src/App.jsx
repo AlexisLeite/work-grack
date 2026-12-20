@@ -1,3 +1,5 @@
+import Projects from './Projects.jsx';
+import ProjectSwitcher from './ProjectSwitcher.jsx';
 import { Integrations } from './Integrations.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -13,7 +15,7 @@ const THEMES = [
   { id: 'dark', label: 'oscuro', Icon: Moon },
 ];
 
-const currentPage = () => (location.hash === '#/tareas' ? 'list' : 'work');
+const currentPage = () => (location.hash === '#/proyectos' ? 'projects' : location.hash === '#/tareas' ? 'list' : 'work');
 
 // Las tarjetas se reacomodan con View Transitions donde el navegador las soporta.
 function animate(update) {
@@ -76,7 +78,7 @@ export default function App() {
     addEventListener('hashchange', onHash);
     document.addEventListener('visibilitychange', onVisible);
     const events = new EventSource('/api/events');
-    events.onmessage = load;
+    events.onmessage = () => load();
     load();
     return () => { events.close(); removeEventListener('hashchange', onHash); document.removeEventListener('visibilitychange', onVisible); };
   }, []);
@@ -119,7 +121,7 @@ export default function App() {
 
   const createProject = async (name) => {
     const project = await api.createProject(name);
-    putProjects((list) => [...list, project]);
+    putProjects((list) => [...list.filter(p=>p.id!==project.id), project]);
     return project;
   };
   const projectActions = {
@@ -155,14 +157,16 @@ export default function App() {
       <nav aria-label="Pantallas">
         <a href="#/trabajo" aria-current={page === 'work' ? 'page' : undefined}>Trabajo{page === 'work' && <i className="tab-line" />}</a>
         <a href="#/tareas" aria-current={page === 'list' ? 'page' : undefined}>Lista de tareas{page === 'list' && <i className="tab-line" />}</a>
+        <a href="#/proyectos" aria-current={page === 'projects' ? 'page' : undefined}>Proyectos{page === 'projects' && <i className="tab-line" />}</a>
+        {data?.projects.length>0 && <ProjectSwitcher projects={data.projects} tasks={data.tasks} activeId={data.activeProjectId} {...projectActions} />}
         {theme && <button className="icon" title={themeLabel} aria-label={themeLabel} onClick={changeTheme}><theme.Icon /></button>}
         <button className="icon" style={{marginLeft:0}} title="Integraciones MCP" aria-label="Integraciones MCP" onClick={()=>showIntegrations(true)}><Plug /></button>
         <button className="icon" style={{marginLeft:0}} title="Cerrar sesión" aria-label="Cerrar sesión" onClick={async()=>{if((await fetch("/api/logout",{method:"POST"})).ok) location.replace("/");}}><LogOut /></button>
       </nav>
       {integrations && <Integrations close={()=>showIntegrations(false)} />}
-      {data && (!data.projects.length ? <FirstProject create={createProject} /> : page === 'work'
-        ? <Work {...common} projectActions={projectActions} onMove={moveTask} onTimer={timeTask} />
-        : <List {...common} onDelete={deleteTask} />)}
+      {data && (page==='projects' ? <Projects data={data} load={load} create={createProject} /> : !data.projects.length ? <FirstProject create={createProject} /> : page === 'work'
+        ? <Work {...common} onMove={moveTask} onTimer={timeTask} />
+        : <List key={data.activeProjectId} {...common} onDelete={deleteTask} />)}
       {drawer && (
         <Drawer task={drawer.task} projects={data.projects}
           defaultProjectId={data.activeProjectId ?? data.tasks[0]?.projectId ?? data.projects[0].id}

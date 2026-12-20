@@ -294,3 +294,29 @@ tbody {animation:fade 180ms}
 .drawer[data-closing] { animation:drawer-out 200ms ease-in both; pointer-events:none }
 .drawer[data-closing]::backdrop { animation:fade 200ms reverse both }
 @keyframes drawer-out { to { transform:translateX(100%) } }
+
+.list-head .add-task { width:40px;padding:0;flex:none }
+.add-task svg { width:22px;height:22px }
+nav .switcher { margin:0 0 0 auto;flex:0 1 245px }
+nav .switcher h1 {font:inherit}
+nav .switcher h1 button {padding:8px 12px;width:100%;background:var(--surface);border:1px solid var(--line);justify-content:space-between}
+nav .switcher h1 span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+nav .switcher h1 svg {width:16px;height:16px}
+nav .switcher .menu {left:auto;right:0;width:min(340px,90vw)}
+nav .switcher ~ .icon {margin-left:0}
+nav > a {white-space:nowrap}
+.projects {max-width:850px}
+.projects section {background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:18px 0;padding:20px;animation:appear-login 180ms var(--ease)}
+.projects h2 {font:650 21px var(--display);margin-bottom:12px}
+.projects form,.participant {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.projects input {flex:1;min-width:120px;max-width:100%}
+.projects section form,.projects section>button,.projects section>input {margin:12px 8px 0 0}
+.projects section>input {width:100%}
+.participant {padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;animation:fade 180ms}
+.participant button {margin-left:auto;color:var(--danger)}
+@media(max-width:760px){
+ nav {flex-wrap:wrap;gap:6px}
+ nav .switcher {order:5;flex:1 0 100%}
+ nav .switcher ~ .icon:first-of-type {margin-left:auto!important}
+ nav > a {font-size:13px}
+}

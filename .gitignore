@@ -6,3 +6,7 @@ data
 *.db-shm
 *.db-wal
 /activation.key
+/.coverage-build/
+/.coverage-node/
+/coverage/
+/.preview/

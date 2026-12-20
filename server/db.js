@@ -1,3 +1,4 @@
+import {migrate,scoped} from './projects.js';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -16,6 +17,7 @@ export function openDb(path) {
     db.exec('ALTER TABLE task ADD COLUMN position REAL NOT NULL DEFAULT 0; UPDATE task SET position = -id;');
   }
 
+  migrate(db);
   const TASK = `
     SELECT t.id, t.title, t.body_md AS body, s.code AS status, t.project_id AS projectId,
            t.color_id AS colorId, t.position, t.created_at AS createdAt, t.updated_at AS updatedAt,
@@ -57,7 +59,7 @@ export function openDb(path) {
     unlink: db.prepare('DELETE FROM task_attachment WHERE task_id = ?'),
     link: db.prepare(`INSERT OR IGNORE INTO task_attachment (task_id, attachment_id)
       SELECT ?, id FROM attachment WHERE id = ?`),
-    addAttachment: db.prepare('INSERT INTO attachment (file_name, mime_type, data) VALUES (?, ?, ?)'),
+    addAttachment: db.prepare('INSERT INTO attachment (file_name, mime_type, data, person) VALUES (?, ?, ?, ?)'),
     attachment: db.prepare('SELECT mime_type AS mimeType, data FROM attachment WHERE id = ?'),
     // Imágenes sin tarea. El margen de un día protege las de un borrador todavía sin guardar.
     purge: db.prepare(`DELETE FROM attachment
@@ -84,7 +86,7 @@ export function openDb(path) {
 
   q.purge.run();
 
-  return {
+  const base = {
     state: () => ({
       statuses: q.statuses.all(),
       colors: q.colors.all(),
@@ -129,8 +131,9 @@ export function openDb(path) {
     setActiveProject: (id) => q.setActive.run(id),
     theme: () => q.theme.get().theme,
     setTheme: (theme) => q.setTheme.run(theme),
-    addAttachment: (name, mime, data) => Number(q.addAttachment.run(name, mime, data).lastInsertRowid),
+    addAttachment: (name, mime, data, user) => Number(q.addAttachment.run(name, mime, data, user).lastInsertRowid),
     attachment: (id) => q.attachment.get(id),
     close: () => db.close(),
   };
+  return {forUser:user=>scoped(db,base,user),close:base.close};
 }

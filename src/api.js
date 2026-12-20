@@ -14,6 +14,9 @@ const send = (method, path, data) =>
   request(method, path, JSON.stringify(data), { 'content-type': 'application/json' });
 
 export const api = {
+  registerLink: () => send('POST','/registration',{}),
+  participants: () => request('GET','/participants'),
+  membership: data => send('POST','/participants',data),
   state: () => request('GET', '/state'),
   createTask: (data) => send('POST', '/tasks', data),
   updateTask: (id, patch) => send('PATCH', `/tasks/${id}`, patch),

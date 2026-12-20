@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = join(root, process.env.DIST_DIR || 'dist');
 const PORT = Number(process.env.PORT ?? 4173);
 const dbPath = process.env.DB_PATH ?? join(root, 'data', 'tareas.db');
-const store = openDb(dbPath);
+const database = openDb(dbPath);
 
 const MB = 1024 * 1024;
 const IMAGES = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif']);
@@ -57,7 +57,7 @@ const text = (value, max, what) => {
 
 async function readTask(req, { partial }) {
   const raw = await readJson(req);
-  const { statuses, colors, projects } = store.state();
+  const { statuses, colors, projects } = database.forUser(req.user).state();
   const out = {};
   if (raw.title !== undefined || !partial) out.title = text(raw.title, 200, 'el título');
   if (raw.body !== undefined) {
@@ -86,13 +86,28 @@ async function readTask(req, { partial }) {
 async function readProjectName(req, exceptId) {
   const name = text((await readJson(req)).name, 60, 'el nombre del proyecto');
   const same = (a, b) => a.toLocaleLowerCase('es') === b.toLocaleLowerCase('es');
-  if (store.state().projects.some((p) => p.id !== exceptId && same(p.name, name))) {
+  if (database.forUser(req.user).state().projects.some((p) => p.id !== exceptId && same(p.name, name))) {
     throw new HttpError(409, `Ya existe un proyecto llamado “${name}”.`);
   }
   return name;
 }
 
 async function api(req, res, path) {
+  const store=database.forUser(req.user);
+  if(path==='/api/participants'){
+    if(req.method==='GET')return json(res,200,store.participants());
+    if(req.method==='POST'){
+      const {id,action,username}=await readJson(req);
+      if(!Number.isSafeInteger(id))throw new HttpError(400,'Proyecto inválido.');
+      if(action==='invite')store.invite(id,text(username,40,'el usuario'));
+      else if(action==='remove')store.remove(id,text(username,40,'el usuario'));
+      else if(['accept','decline'].includes(action))store.respond(id,action==='accept');
+      else throw new HttpError(400,'Acción inválida.');
+      json(res,200,{ok:true});mcp.notify();return;
+    }
+  }
+  if(req.method!=='GET')res.on('finish',()=>{if(res.statusCode<300)mcp.notify()});
+
   const timer = path.match(/^\/api\/tasks\/(\d+)\/timer$/);
   if (timer && req.method === 'PUT') {
     const { running } = await readJson(req);
@@ -181,7 +196,7 @@ function serveStatic(res, path) {
 }
 
 const authorize = auth(dbPath,readJson,json);
-const mcp = integrations(dbPath,process.env.APP_ORIGIN || 'http://127.0.0.1:'+PORT,store,readJson,json);
+const mcp = integrations(dbPath,process.env.APP_ORIGIN || 'http://127.0.0.1:'+PORT,database,readJson,json);
 const server = createServer(async (req, res) => {
   res.setHeader('x-content-type-options', 'nosniff');
   try {
@@ -210,6 +225,7 @@ const server = createServer(async (req, res) => {
     }
     else serveStatic(res, path);
   } catch (e) {
+    if(e.message?.includes('UNIQUE constraint failed: project.name'))return json(res,409,{error:'Nombre de proyecto no disponible.'});
     const status = e.status ?? (e instanceof URIError ? 400 : 500);
     if (status === 500) console.error(e);
     if (res.headersSent) res.destroy();
@@ -223,4 +239,4 @@ server.on('error', (e) => {
 });
 server.listen(PORT, '127.0.0.1', () => console.log(`Tareas en http://localhost:${PORT}`));
 
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { store.close(); process.exit(0); });
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { database.close(); process.exit(0); });

@@ -65,8 +65,8 @@ export default function ProjectSwitcher({ projects, tasks, activeId, onSelect, o
               <li key={p.id}>
                 {editing === p.id ? form : <>
                   {option(p.id, p.name)}
-                  <button className="icon" title="Renombrar" aria-label={`Renombrar ${p.name}`} onClick={() => edit(p.id, p.name)}><Pencil /></button>
-                  {projects.length > 1 && !tasks.some((t) => t.projectId === p.id) && (
+                  {!!p.owned && <button className="icon" title="Renombrar" aria-label={`Renombrar ${p.name}`} onClick={() => edit(p.id, p.name)}><Pencil /></button>}
+                  {!!p.owned && projects.length > 1 && !tasks.some((t) => t.projectId === p.id) && (
                     <button className="icon" title="Eliminar proyecto vacío" aria-label={`Eliminar ${p.name}`} onClick={() => onDelete(p.id)}><Trash2 /></button>
                   )}
                 </>}

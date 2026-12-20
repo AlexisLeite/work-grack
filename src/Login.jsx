@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import App from "./App.jsx";
 
 const activation = new URLSearchParams(location.hash.slice(1)).get("activar");
-if (activation) history.replaceState(null, "", location.pathname);
+const registration = new URLSearchParams(location.hash.slice(1)).get("registro");
+if (activation || registration) history.replaceState(null, "", location.pathname);
 
 export default function Login() {
   const [session, setSession] = useState(null);
@@ -21,8 +22,9 @@ export default function Login() {
     return (
       <Integrations consent={consent} close={() => location.replace("/")} />
     );
+  if (session.authenticated && registration) return <main className="access"><p>Ya hay una sesión abierta. Abrí el enlace original en una ventana privada para registrar otra cuenta.</p></main>;
   if (session.authenticated) return <App />;
-  const setup = session.setup;
+  const setup = session.setup || !!registration;
   async function submit(e) {
     e.preventDefault();
     const { username, password, repeat } = Object.fromEntries(
@@ -35,7 +37,7 @@ export default function Login() {
       const result = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, password, activation }),
+        body: JSON.stringify({ username, password, activation, registration }),
       });
       if (!result.ok) return setError((await result.json()).error);
       location.reload();
@@ -48,8 +50,8 @@ export default function Login() {
   return (
     <main className="access">
       <form onSubmit={submit}>
-        <h1>{setup ? "Crear contraseña" : "Iniciar sesión"}</h1>
-        {setup && !activation ? (
+        <h1>{registration ? "Crear cuenta" : setup ? "Crear contraseña" : "Iniciar sesión"}</h1>
+        {setup && !registration && !activation ? (
           <p>Abrí el enlace privado de activación para configurar tu cuenta.</p>
         ) : (
           <>
@@ -58,7 +60,7 @@ export default function Login() {
               <input
                 name="username"
                 autoComplete="username"
-                defaultValue="alexis"
+                defaultValue={session.setup ? "alexis" : ""} pattern="[A-Za-z0-9_.\-]{3,40}" title="De 3 a 40 letras sin tilde, números, puntos, guiones o guiones bajos"
                 required
               />
             </label>
@@ -66,7 +68,7 @@ export default function Login() {
               {setup ? "Nueva contraseña" : "Contraseña"}
               <input
                 name="password"
-                autoFocus
+                autoFocus={session.setup}
                 type="password"
                 minLength={12}
                 maxLength={128}

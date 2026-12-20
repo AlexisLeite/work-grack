@@ -188,9 +188,9 @@ export async function serveTools(req, res, scopes, current, store, db, notify) {
       const groups = new Map();
       for (const row of db
         .prepare(
-          "SELECT project_id,started_at,ended_at FROM time_entry JOIN task ON task.id=task_id ORDER BY started_at",
+          "SELECT project_id,started_at,ended_at FROM time_entry JOIN task ON task.id=task_id JOIN membership m ON m.project=task.project_id WHERE m.person=? AND m.state!='invited' ORDER BY started_at",
         )
-        .iterate()) {
+        .iterate(store.user)) {
         if (projectId && projectId !== row.project_id) continue;
         const a = Math.max(start, Date.parse(row.started_at)),
           b = Math.min(end, row.ended_at ? Date.parse(row.ended_at) : end);

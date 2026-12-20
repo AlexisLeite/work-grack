@@ -9,6 +9,7 @@ export async function checkBoard(p) {
     await post('projects',{name:'Segundo'});
     for(let i=0;i<15;i++) await post('tasks',{title:'Fila '+i,projectId:1,status:i===0?'done':i===1?'pending':'in_progress'});
   });
+  await globalThis.snapshot?.(p);
   await p.reload();
   const button = name => p.getByRole('button',{name,exact:true});
   await p.locator('.card-text').first().hover();
@@ -32,14 +33,22 @@ export async function checkBoard(p) {
   await p.locator('.drawer').waitFor({state:'detached'});
   await p.getByText('Lista de tareas',{exact:true}).click();
   await p.locator('tbody').waitFor();
+  assert.equal(await p.locator('tbody tr').count(),2);
+  await p.getByTitle('Cambiar proyecto activo').click();
+  await p.locator('.project-option').filter({hasText:'Todos los proyectos'}).click();
+  await p.locator('tbody tr').nth(9).waitFor();
   assert.equal(await p.locator('tbody tr').count(),10);
   await button('Página siguiente').click();
   assert.equal(await p.locator('tbody tr').count(),8);
   await button('Filtrar por estado').click();
-  await p.getByRole('checkbox').first().check();
+  await p.locator('.state-filter label').first().click();
   await p.getByRole('checkbox').last().check();
   assert.equal(await p.locator('tbody tr').count(),3);
   await p.keyboard.press('Escape');
+  await globalThis.snapshot?.(p);
+  await p.reload();
+  await p.locator('tbody').waitFor();
+  assert.equal(await p.locator('tbody tr').count(),3);
   await p.setViewportSize({width:375,height:760});
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 }

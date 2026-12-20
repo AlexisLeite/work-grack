@@ -1,5 +1,5 @@
 import { useMemo, useState, useRef, useEffect } from 'react';
-import { Check, Play, Search, Trash2, ListFilter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, Plus, Play, Search, Trash2, ListFilter, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const noImages = (md) => md.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
@@ -7,18 +7,21 @@ const day = new Intl.DateTimeFormat('es-UY', { day: 'numeric', month: 'short', y
 
 export default function List({ data, onUpdate, onDelete, onOpen, onNew }) {
   const { tasks, statuses, projects, colors } = data;
-  const [selected, setSelected] = useState([]);
+  const key = 'work.filters.'+data.username;
+  const [saved] = useState(()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}});
+  const [selected, setSelected] = useState(()=>statuses.map(s=>s.code).filter(code=>saved.selected?.includes?.(code)));
   const [open, setOpen] = useState(false);
   const filter = useRef(null);
   const [page, setPage] = useState(1);
   useEffect(() => {
     if (!open) return;
-    const outside = e => { if (!filter.current.contains(e.target)) setOpen(false); };
+    const outside = e => { if (!filter.current?.contains(e.target)) setOpen(false); };
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
   }, [open]);
-  const [project, setProject] = useState('');
-  const [query, setQuery] = useState('');
+  const project = data.activeProjectId;
+  const [query, setQuery] = useState(typeof saved.query==='string'?saved.query:'');
+  useEffect(()=>{localStorage.setItem(key,JSON.stringify({selected,query}))},[selected,query,key]);
   const [deleting, setDeleting] = useState(null);
 
   const found = useMemo(() => {
@@ -43,20 +46,16 @@ export default function List({ data, onUpdate, onDelete, onOpen, onNew }) {
     <main>
       <div className="list-head">
         <h1>Lista de tareas</h1>
-        <button className="btn primary" onClick={onNew}>Nueva tarea</button>
+        <button className="btn primary add-task" title="Nueva tarea" aria-label="Nueva tarea" onClick={onNew}><Plus /></button>
       </div>
       <div className="filters">
         <label className="search">
           <Search />
           <input type="search" placeholder="Buscar en títulos y descripciones" aria-label="Buscar tareas" value={query} onChange={(e) => {setQuery(e.target.value);setPage(1);}} />
         </label>
-        <select aria-label="Filtrar por proyecto" value={project} onChange={(e) => {setProject(e.target.value);setPage(1);}}>
-          <option value="">Todos los proyectos</option>
-          {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
         <div className="state-filter" ref={filter} onKeyDown={e => {
           if (e.key === 'Escape') { setOpen(false); filter.current.querySelector('button').focus(); }
-        }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+        }} onBlur={e => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
           <button className="btn" aria-expanded={open} title="Filtrar por estado" aria-label="Filtrar por estado" onClick={() => setOpen(!open)}>
             <ListFilter />{selected.length > 0 && <span>{selected.length}</span>}
           </button>
@@ -114,7 +113,7 @@ export default function List({ data, onUpdate, onDelete, onOpen, onNew }) {
         <div className="empty">
           {tasks.length ? <>
             <p>Ninguna tarea coincide con estos filtros.</p>
-            <div><button className="btn" onClick={() => { setSelected([]);setPage(1); setProject(''); setQuery(''); }}>Quitar filtros</button></div>
+            <div><button className="btn" onClick={() => { setSelected([]);setPage(1);  setQuery(''); }}>Quitar filtros</button></div>
           </> : <p>Todavía no hay tareas. Creá la primera con “Nueva tarea”.</p>}
         </div>
       )}

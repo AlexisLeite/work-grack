@@ -73,7 +73,7 @@ export function Integrations({ consent, close }) {
         >
           <p>
             <bdi>{data.name}</bdi> solicita acceso a la cuenta de{" "}
-            <strong>alexis</strong>.
+            <strong>{data.username}</strong>.
           </p>
           <small>Destino de la autorización</small>
           <strong dir="ltr">{data.recipient}</strong>

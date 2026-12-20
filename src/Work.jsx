@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Check, Inbox, Palette, Pause, Plus, Timer } from 'lucide-react';
 import { renderInto } from './markdown.js';
-import ProjectSwitcher from './ProjectSwitcher.jsx';
+
 
 const touch = () => matchMedia('(hover: none)').matches;
 
@@ -244,7 +244,7 @@ function Card({ task, color, colors, projectName, onUpdate, onOpen, onPointerDow
   );
 }
 
-export default function Work({ data, projectActions, onUpdate, onOpen, onNew, onMove, onTimer }) {
+export default function Work({ data, onUpdate, onOpen, onNew, onMove, onTimer }) {
   const { tasks, projects, colors, activeProjectId } = data;
   const grid = useRef(null);
   const doing = tasks
@@ -267,8 +267,8 @@ export default function Work({ data, projectActions, onUpdate, onOpen, onNew, on
   return (
     <main>
       <div className="list-head">
-        <ProjectSwitcher projects={projects} tasks={tasks} activeId={activeProjectId} {...projectActions} />
-        <button className="btn primary" onClick={onNew}><Plus />Nueva tarea</button>
+        <h1>Trabajo</h1>
+        <button className="btn primary add-task" title="Nueva tarea" aria-label="Nueva tarea" onClick={onNew}><Plus /></button>
       </div>
       {doing.length ? (
         <div className="cards" ref={grid}>
