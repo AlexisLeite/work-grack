@@ -169,6 +169,7 @@ th, td { padding: 8px 16px; white-space: nowrap; }
 td { border-top: 1px solid var(--line); height: 56px; }
 tbody tr:hover { background: var(--hover); }
 .cell-title { position: relative; width: 100%; padding-left: 42px; white-space: normal; }
+.task-preview { display: block; width: 0; min-width: 100%; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cell-title i { position: absolute; left: 16px; top: calc(50% - 7px); width: 14px; height: 14px; border-radius: 4px; }
 .cell-title button { display: inline; text-align: left; font-weight: 550; overflow-wrap: anywhere; }
 .cell-title button:hover { text-decoration: underline; text-underline-offset: 3px; }

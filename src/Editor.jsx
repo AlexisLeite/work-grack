@@ -186,6 +186,8 @@ const images = (list) => [...(list ?? [])].filter((f) => f.type.startsWith('imag
 export default function Editor({ initial, onChange, onBusy, onError, ref }) {
   const host = useRef(null);
   const view = useRef(null);
+  const change = useRef(onChange);
+  useEffect(() => { change.current = onChange; }, [onChange]);
   const picker = useRef(null);
   const uploads = useRef(new Set()); // posiciones de inserción, corridas con cada edición
   const [uploading, setUploading] = useState(0);
@@ -232,7 +234,7 @@ export default function Editor({ initial, onChange, onBusy, onError, ref }) {
         v.updateState(v.state.apply(tr));
         if (tr.docChanged) {
           for (const slot of uploads.current) slot.pos = tr.mapping.map(slot.pos);
-          onChange(serialize(v.state.doc));
+          change.current(serialize(v.state.doc));
         }
         refresh();
       },
@@ -258,6 +260,15 @@ export default function Editor({ initial, onChange, onBusy, onError, ref }) {
     refresh();
     return () => { view.current = null; v.destroy(); };
   }, []);
+
+  useEffect(() => {
+    const v = view.current;
+    const doc = parse(initial);
+    if (v.state.doc.eq(doc)) return;
+    // Conservar la vista y el foco sin registrar el cambio remoto como edición local.
+    v.updateState(EditorState.create({ doc, plugins: v.state.plugins }));
+    refresh();
+  }, [initial]);
 
   const state = view.current?.state;
   const run = (cmd) => { cmd(view.current.state, view.current.dispatch, view.current); view.current.focus(); };

@@ -1,9 +1,18 @@
+import { parse } from './markdown.js';
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { Check, Play, Search, Trash2, ListFilter, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const noImages = (md) => md.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
 const day = new Intl.DateTimeFormat('es-UY', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function Preview({ body }) {
+  const text = useMemo(() => {
+    const doc = parse(body);
+    return doc.textBetween(0, doc.content.size, ' ', node => node.attrs.alt || '').trim();
+  }, [body]);
+  return text && <small className="task-preview">{text}</small>;
+}
 
 export default function List({ data, onUpdate, onDelete, onOpen }) {
   const { tasks, statuses, projects, colors } = data;
@@ -81,6 +90,7 @@ export default function List({ data, onUpdate, onDelete, onOpen }) {
                   <td className="cell-title">
                     <i style={{ background: colors.find((c) => c.id === t.colorId).hex }} />
                     <button onClick={() => onOpen(t)}>{t.title}</button>
+                    {t.body && <Preview body={t.body} />}
                   </td>
                   <td className="cell-project">{projects.find((p) => p.id === t.projectId)?.name}</td>
                   <td className="cell-status"><span className="status">{statuses.find((s) => s.code === t.status).label}</span></td>

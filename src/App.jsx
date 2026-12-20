@@ -68,7 +68,16 @@ export default function App() {
     setToast({ text, undo });
     timer.current = setTimeout(() => setToast(null), 6000);
   };
-  const load = () => api.state().then(setData).catch((e) => notify(e.message));
+  const revision = useRef(0);
+  const load = async () => {
+    const request = ++revision.current;
+    try {
+      const next = await api.state();
+      if (request === revision.current) setData(next);
+    } catch (e) {
+      if (request === revision.current) notify(e.message);
+    }
+  };
 
   useEffect(() => {
     const onHash = () => {
@@ -82,9 +91,17 @@ export default function App() {
     addEventListener('hashchange', onHash);
     document.addEventListener('visibilitychange', onVisible);
     const events = new EventSource('/api/events');
-    events.onmessage = () => load();
+    // Al reconectar pueden haberse perdido avisos mientras el canal estaba cerrado.
+    let fallback;
+    events.onopen = () => {
+      clearInterval(fallback);
+      fallback = undefined;
+      load();
+    };
+    events.onmessage = load;
+    events.onerror = () => { fallback ??= setInterval(onVisible, 5000); };
     load();
-    return () => { events.close(); removeEventListener('hashchange', onHash); document.removeEventListener('visibilitychange', onVisible); };
+    return () => { clearInterval(fallback); revision.current++; events.close(); removeEventListener('hashchange', onHash); document.removeEventListener('visibilitychange', onVisible); };
   }, []);
 
   useEffect(() => { if (data) document.documentElement.dataset.theme = data.theme; }, [data?.theme]);
@@ -157,6 +174,10 @@ export default function App() {
   useEffect(()=>{
     if(page==='users'&&data&&data.role!=='owner')location.replace('#/trabajo');
   },[data,page]);
+  const editing = drawer?.task && data.tasks.find(t => t.id === drawer.task.id);
+  useEffect(() => {
+    if (drawer && (!data.projects.length || (drawer.task && !editing))) setDrawer(null);
+  }, [drawer, data, editing]);
   const common = { data, onUpdate: updateTask, onOpen: (task) => setDrawer({ task }), onNew: () => setDrawer({ task: null }) };
 
   return (
@@ -176,8 +197,8 @@ export default function App() {
       {data && (page==='users' && data.role==='owner' ? <Users data={data}/> : page==='projects' ? <Projects data={data} load={load} create={createProject} /> : !data.projects.length ? <FirstProject create={createProject} /> : page !== 'list'
         ? <Work {...common} onMove={moveTask} onTimer={timeTask} />
         : <List key={data.activeProjectId} {...common} onDelete={deleteTask} />)}
-      {drawer && (
-        <Drawer task={drawer.task} projects={data.projects}
+      {drawer && data.projects.length > 0 && (!drawer.task || editing) && (
+        <Drawer task={editing} projects={data.projects}
           defaultProjectId={data.activeProjectId ?? data.tasks[0]?.projectId ?? data.projects[0].id}
           onCreateProject={createProject} onClose={() => setDrawer(null)}
           onSave={async (values) => {

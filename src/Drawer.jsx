@@ -9,11 +9,17 @@ export default function Drawer({ task, projects, defaultProjectId, onSave, onCre
   const dialog = useRef(null);
   const titleInput = useRef(null);
   const editor = useRef(null);
-  const [title, setTitle] = useState(task?.title ?? '');
-  const [body, setBody] = useState(task?.body ?? '');
-  const [projectId, setProjectId] = useState(task?.projectId ?? defaultProjectId);
+  // Cada campo sigue al servidor hasta que se empieza a editar localmente.
+  const [draft, setDraft] = useState({});
+  const [base, setBase] = useState({});
+  function edit(field, value) {
+    setBase(old => field in old ? old : { ...old, [field]: task?.[field] });
+    setDraft(old => ({ ...old, [field]: value }));
+  }
+  const title = draft.title ?? task?.title ?? '';
+  const projectId = draft.projectId ?? task?.projectId ?? defaultProjectId;
+  const conflict = task && Object.keys(draft).some(key => task[key] !== base[key] && task[key] !== draft[key]);
   const [newProject, setNewProject] = useState(null);
-  const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -33,13 +39,13 @@ export default function Drawer({ task, projects, defaultProjectId, onSave, onCre
     return () => clearTimeout(timeout);
   }, [closing, onClose]);
 
-  const dirty = touched || title !== (task?.title ?? '') || (task && projectId !== task.projectId);
+  const dirty = 'body' in draft || title !== (task?.title ?? '') || (task && projectId !== task.projectId);
   const close = () => (dirty ? setAsking(true) : dismiss());
 
   async function addProject() {
     if (!newProject.trim()) return undefined;
     const project = await onCreateProject(newProject.trim());
-    setProjectId(project.id);
+    edit('projectId', project.id);
     setNewProject(null);
     return project.id;
   }
@@ -50,7 +56,9 @@ export default function Drawer({ task, projects, defaultProjectId, onSave, onCre
     setSaving(true);
     try {
       const target = (newProject !== null && await addProject()) || projectId;
-      await onSave({ title, body, projectId: target });
+      const changes = { ...draft };
+      if (!task || target !== task.projectId) changes.projectId = target;
+      if (Object.keys(changes).length) await onSave(changes);
       dismiss();
     } catch (e) {
       setError(e.message);
@@ -80,7 +88,7 @@ export default function Drawer({ task, projects, defaultProjectId, onSave, onCre
           <div className="drawer-tools">
             {newProject === null ? (
               <select aria-label="Proyecto" title="Proyecto" value={projectId} onChange={(e) =>
-                (e.target.value === NEW ? setNewProject('') : setProjectId(Number(e.target.value)))}>
+                (e.target.value === NEW ? setNewProject('') : edit('projectId', Number(e.target.value)))}>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 <option value={NEW}>Nuevo proyecto…</option>
               </select>
@@ -100,14 +108,21 @@ export default function Drawer({ task, projects, defaultProjectId, onSave, onCre
         </header>
 
         <input ref={titleInput} className="title-input" placeholder="Título" aria-label="Título" maxLength={200} value={title}
-          onChange={(e) => { setTitle(e.target.value); setError(''); }}
+          onChange={(e) => { edit('title', e.target.value); setError(''); }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); editor.current.focus(); }
           }} />
 
-        <Editor ref={editor} initial={task?.body ?? ''} onBusy={setBusy} onError={setError}
-          onChange={(md) => { setBody(md); setTouched(true); }} />
+        <Editor ref={editor} initial={('body' in base ? base.body : task?.body) ?? ''} onBusy={setBusy} onError={setError}
+          onChange={(md) => edit('body', md)} />
 
+        {conflict && !saving && <p role="alert">Otra persona cambió un campo que estás editando. Si guardás, se usará tu versión.
+          <button type="button" className="btn small" onClick={() => {
+            const fields = Object.keys(draft).filter(k => task[k] === base[k]);
+            setDraft(Object.fromEntries(fields.map(k => [k, draft[k]])));
+            setBase(Object.fromEntries(fields.map(k => [k, base[k]])));
+          }}>Usar cambios remotos</button>
+        </p>}
         {error && <p className="error" role="alert">{error}</p>}
         <footer>
           {asking ? <>
