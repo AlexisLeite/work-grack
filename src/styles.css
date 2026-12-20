@@ -362,3 +362,25 @@ html {scrollbar-gutter:stable}
  .participant {padding:10px;flex-wrap:wrap;gap:6px}
  .projects .btn {font-size:13px;padding-inline:8px}
 }
+
+.members {display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows 260ms var(--ease),opacity 190ms;animation:none}
+.members[data-open=true] {grid-template-rows:1fr;opacity:1}
+.members>div {min-height:0;overflow:hidden}
+.users .directory+.directory {margin-top:20px}
+.user-line {display:flex;align-items:center;gap:12px;padding:12px 16px;animation:fade 160ms}
+.user-line strong,.link-info {flex:1;min-width:0;overflow-wrap:anywhere}
+.user-line .initial {display:grid;place-items:center;background:var(--track);border-radius:50%;width:32px;height:32px}
+.link-info {display:grid;gap:4px}
+.link-info input {width:100%;font-size:14px}
+.no-links {padding:18px;color:var(--muted)}
+#candidates {max-height:200px;overflow:auto;margin-top:-12px}
+#candidates button {display:block;width:100%;text-align:left;border-radius:6px;padding:7px 10px}
+#candidates button:hover,#candidates button[aria-selected=true] {background:var(--track)}
+@media(max-width:720px){
+ nav > a {font-size:0;padding:5px}
+ nav > a svg {display:block}
+ nav .switcher {max-width:30vw}
+ .users .directory-bar strong {display:block}
+ .user-line {flex-wrap:wrap;gap:6px}
+ .link-info {flex-basis:100%}
+}

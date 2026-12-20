@@ -10,6 +10,10 @@ export function migrate(db){
  INSERT INTO membership SELECT project.id,person.id,'owner' FROM project CROSS JOIN person;
  DROP TABLE account;`);
  }
+ if(!db.prepare("SELECT 1 FROM pragma_table_info('person') WHERE name='role'").get()){
+ db.exec("ALTER TABLE person ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('owner','user')); UPDATE person SET role='owner' WHERE username='alexis'");
+ }
+ if(!db.prepare("SELECT 1 FROM pragma_table_info('registration') WHERE name='nonce'").get())db.exec('ALTER TABLE registration ADD COLUMN nonce TEXT');
  for(const table of ['attachment','session','oauth_grant']){
  const cols=db.prepare('PRAGMA table_info('+table+')').all();
  if(cols.length&&!cols.some(c=>c.name==='person'))db.exec('ALTER TABLE '+table+' ADD COLUMN person INTEGER NOT NULL DEFAULT 1');
@@ -40,10 +44,15 @@ export function scoped(db,base,user){
  user,
  state(){
  const data=base.state();
- const person=db.prepare('SELECT username,active,theme FROM person WHERE id=?').get(user);
+ const person=db.prepare('SELECT username,active,theme,role FROM person WHERE id=?').get(user);
  const projects=db.prepare("SELECT p.id,p.name,m.state='owner' AS owned FROM project p JOIN membership m ON p.id=m.project WHERE m.person=? AND m.state!='invited' ORDER BY p.name").all(user);
  const ids=new Set(projects.map(p=>p.id));
- return {...data,projects,username:person.username,theme:person.theme,activeProjectId:ids.has(person.active)?person.active:null,tasks:data.tasks.filter(t=>ids.has(t.projectId))};
+ return {...data,projects,username:person.username,role:person.role,theme:person.theme,activeProjectId:ids.has(person.active)?person.active:null,tasks:data.tasks.filter(t=>ids.has(t.projectId))};
+ },
+ candidates(id,query){
+ access(id,true);
+ if(!query.trim())return [];
+ return db.prepare("SELECT username FROM person u WHERE instr(lower(username),lower(?))>0 AND NOT EXISTS(SELECT 1 FROM membership WHERE project=? AND person=u.id) ORDER BY username LIMIT 12").all(query.trim(),id);
  },
  participants(){
  const rows=db.prepare(`SELECT p.id,p.name,u.username,m.state FROM membership m JOIN project p ON p.id=m.project JOIN person u ON u.id=m.person JOIN membership mine ON mine.project=p.id AND mine.person=? WHERE mine.state!='invited' OR m.person=? OR m.state='owner' ORDER BY p.name,u.username`).all(user,user);

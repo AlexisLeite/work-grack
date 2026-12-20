@@ -215,6 +215,7 @@ function Card({ task, color, colors, projectName, onUpdate, onOpen, onPointerDow
       }}
       onClick={(e) => {
         if (e.target.closest('a, .card-bar')) return;
+        if (picking) {setPicking(false);return;}
         if (touch() && !open) setOpen(true);
         else onOpen();
       }}>

@@ -14,7 +14,11 @@ const send = (method, path, data) =>
   request(method, path, JSON.stringify(data), { 'content-type': 'application/json' });
 
 export const api = {
-  registerLink: () => send('POST','/registration',{}),
+  registerLink: replace => send('POST','/registration',{replace}),
+  revokeLink: id=>request('DELETE','/registration?id='+encodeURIComponent(id)),
+  users: ()=>request('GET','/users'),
+  role: (id,role)=>send('PATCH','/users',{id,role}),
+  candidates:(project,q)=>request('GET','/candidates?'+new URLSearchParams({project,q})),
   participants: () => request('GET','/participants'),
   membership: data => send('POST','/participants',data),
   state: () => request('GET', '/state'),

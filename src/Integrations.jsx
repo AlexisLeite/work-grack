@@ -1,3 +1,4 @@
+import {backdrop} from './backdrop.js';
 import { useEffect, useRef, useState } from "react";
 const labels = {
   read: "Consultar tareas, proyectos y tiempos",
@@ -50,7 +51,7 @@ export function Integrations({ consent, close }) {
     }
   }
   return (
-    <dialog
+    <dialog onClick={backdrop}
       className="integrations"
       ref={dialog}
       aria-labelledby="integration-title"

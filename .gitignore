@@ -10,3 +10,4 @@ data
 /.coverage-node/
 /coverage/
 /.preview/
+*.registration-key

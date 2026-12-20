@@ -1,9 +1,10 @@
+import Users from './Users.jsx';
 import Projects from './Projects.jsx';
 import ProjectSwitcher from './ProjectSwitcher.jsx';
 import { Integrations } from './Integrations.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { LayoutGrid, ListChecks, Folder, Plus, Moon, Sun, SunMoon, LogOut, Plug } from 'lucide-react';
+import { UsersRound, LayoutGrid, ListChecks, Folder, Plus, Moon, Sun, SunMoon, LogOut, Plug } from 'lucide-react';
 import { api } from './api.js';
 import Drawer from './Drawer.jsx';
 import List from './List.jsx';
@@ -15,7 +16,7 @@ const THEMES = [
   { id: 'dark', label: 'oscuro', Icon: Moon },
 ];
 
-const currentPage = () => (location.hash === '#/proyectos' ? 'projects' : location.hash === '#/tareas' ? 'list' : 'work');
+const currentPage = () => (location.hash === '#/usuarios' ? 'users' : location.hash === '#/proyectos' ? 'projects' : location.hash === '#/tareas' ? 'list' : 'work');
 
 // Las tarjetas se reacomodan con View Transitions donde el navegador las soporta.
 function animate(update) {
@@ -150,6 +151,9 @@ export default function App() {
     setData((d) => ({ ...d, theme: nextTheme.id }));
   });
 
+  useEffect(()=>{
+    if(page==='users'&&data&&data.role!=='owner')location.replace('#/trabajo');
+  },[data,page]);
   const common = { data, onUpdate: updateTask, onOpen: (task) => setDrawer({ task }), onNew: () => setDrawer({ task: null }) };
 
   return (
@@ -158,14 +162,15 @@ export default function App() {
         <a href="#/trabajo" aria-current={page === 'work' ? 'page' : undefined} aria-label="Trabajo" title="Trabajo"><LayoutGrid />Trabajo{page === 'work' && <i className="tab-line" />}</a>
         <a href="#/tareas" aria-current={page === 'list' ? 'page' : undefined} aria-label="Lista de tareas" title="Lista de tareas"><ListChecks />Lista de tareas{page === 'list' && <i className="tab-line" />}</a>
         <a href="#/proyectos" aria-current={page === 'projects' ? 'page' : undefined} aria-label="Proyectos" title="Proyectos"><Folder />Proyectos{page === 'projects' && <i className="tab-line" />}</a>
+        {data?.role==='owner' && <a href="#/usuarios" aria-current={page==='users'?'page':undefined} aria-label="Usuarios" title="Usuarios"><UsersRound/>Usuarios{page==='users'&&<i className="tab-line"/>}</a>}
         {data?.projects.length>0 && <ProjectSwitcher projects={data.projects} tasks={data.tasks} activeId={data.activeProjectId} {...projectActions} />}
-        {data?.projects.length>0 && page!=='projects' && <button className="btn primary add-task" title="Nueva tarea" aria-label="Nueva tarea" onClick={common.onNew}><Plus /></button>}
+        {data?.projects.length>0 && !['projects','users'].includes(page) && <button className="btn primary add-task" title="Nueva tarea" aria-label="Nueva tarea" onClick={common.onNew}><Plus /></button>}
         {theme && <button className="icon" title={themeLabel} aria-label={themeLabel} onClick={changeTheme}><theme.Icon /></button>}
         <button className="icon" style={{marginLeft:0}} title="Integraciones MCP" aria-label="Integraciones MCP" onClick={()=>showIntegrations(true)}><Plug /></button>
         <button className="icon" style={{marginLeft:0}} title="Cerrar sesión" aria-label="Cerrar sesión" onClick={async()=>{if((await fetch("/api/logout",{method:"POST"})).ok) location.replace("/");}}><LogOut /></button>
       </nav>
       {integrations && <Integrations close={()=>showIntegrations(false)} />}
-      {data && (page==='projects' ? <Projects data={data} load={load} create={createProject} /> : !data.projects.length ? <FirstProject create={createProject} /> : page === 'work'
+      {data && (page==='users' && data.role==='owner' ? <Users data={data}/> : page==='projects' ? <Projects data={data} load={load} create={createProject} /> : !data.projects.length ? <FirstProject create={createProject} /> : page !== 'list'
         ? <Work {...common} onMove={moveTask} onTimer={timeTask} />
         : <List key={data.activeProjectId} {...common} onDelete={deleteTask} />)}
       {drawer && (

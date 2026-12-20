@@ -94,6 +94,10 @@ async function readProjectName(req, exceptId) {
 
 async function api(req, res, path) {
   const store=database.forUser(req.user);
+  if(path==='/api/candidates'&&req.method==='GET'){
+    const params=new URL(req.url,'http://localhost').searchParams;
+    return json(res,200,store.candidates(Number(params.get('project')),params.get('q')||''));
+  }
   if(path==='/api/participants'){
     if(req.method==='GET')return json(res,200,store.participants());
     if(req.method==='POST'){
@@ -221,6 +225,7 @@ const server = createServer(async (req, res) => {
         if(await authorize(req,res,path)) await mcp.manage(req,res);
         return;
       }
+      if(['/api/users','/api/registration','/api/login'].includes(path)&&req.method!=='GET')res.on('finish',()=>{if(res.statusCode<300)mcp.notify()});
       if (await authorize(req,res,path)) await api(req, res, path);
     }
     else serveStatic(res, path);

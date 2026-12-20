@@ -1,7 +1,7 @@
-import { randomBytes, createHash, scrypt, timingSafeEqual } from "node:crypto";
+import { randomBytes, createHmac, createHash, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
 
 const derive = promisify(scrypt);
 const digest = (value) => createHash("sha256").update(value).digest("hex");
@@ -11,13 +11,17 @@ export function auth(path, readJson, json) {
   const db = new DatabaseSync(path);
   db.exec('CREATE TABLE IF NOT EXISTS session(hash TEXT PRIMARY KEY, expires INTEGER NOT NULL, person INTEGER NOT NULL)');
   const account = db.prepare('SELECT * FROM person WHERE username=?');
+  const keyPath=path+'.registration-key';
+  if(!existsSync(keyPath))writeFileSync(keyPath,randomBytes(32),{mode:0o600,flag:'wx'});
+  const secret=readFileSync(keyPath);
+  const sign=nonce=>createHmac('sha256',secret).update(nonce).digest('base64url');
   const attempts = new Map();
   return async (req, res, route) => {
     const token = req.headers.cookie?.match(
       /(?:^|;\s*)work_session=([a-f0-9]{64})(?:;|$)/,
     )?.[1];
     const now = Date.now();
-    const session = token && db.prepare('SELECT person,username FROM session JOIN person ON person.id=session.person WHERE session.hash=? AND expires>?').get(digest(token),now);
+    const session = token && db.prepare('SELECT person,username,role FROM session JOIN person ON person.id=session.person WHERE session.hash=? AND expires>?').get(digest(token),now);
     const valid = !!session;
     const setup = !db.prepare('SELECT 1 FROM person LIMIT 1').get();
     const fail = (status, error) => {
@@ -25,7 +29,7 @@ export function auth(path, readJson, json) {
       return false;
     };
     if (req.method === "GET" && route === "/api/session") {
-      json(res, 200, { authenticated: valid, setup, username:session?.username });
+      json(res, 200, { authenticated: valid, setup, username:session?.username,role:session?.role });
       return false;
     }
     if (
@@ -43,12 +47,37 @@ export function auth(path, readJson, json) {
           age +
           (process.env.APP_ORIGIN?.startsWith("https:") ? "; Secure" : ""),
       );
-    if (req.method==='POST' && route==='/api/registration') {
-      if(session?.person!==1)return fail(403,'Solo el administrador puede crear enlaces.');
-      const key=randomBytes(32).toString('base64url');
+    if(route==='/api/users'||route==='/api/registration'){
+      if(session?.role!=='owner')return fail(403,'Acceso reservado al propietario.');
+      const admin=session.username==='alexis';
       db.prepare('DELETE FROM registration WHERE expires<=?').run(now);
-      db.prepare('INSERT INTO registration VALUES(?,?)').run(digest(key),now+86400000);
-      json(res,201,{key});return false;
+      if(route==='/api/users'&&req.method==='GET'){
+        const links=admin?db.prepare('SELECT token AS id,nonce,expires FROM registration ORDER BY expires DESC').all().map(({id,nonce,expires})=>{
+          const key=nonce&&sign(nonce);
+          return {id,expires,key:key&&digest(key)===id?key:null};
+        }):[];
+        json(res,200,{users:db.prepare('SELECT id,username,role FROM person ORDER BY username').all(),links,admin});return false;
+      }
+      if(!admin)return fail(403,'Solo alexis puede administrar roles y enlaces.');
+      if(route==='/api/users'&&req.method==='PATCH'){
+        const {id,role}=await readJson(req);
+        if(!Number.isSafeInteger(id)||!['owner','user'].includes(role)||id===session.person)return fail(400,'Cambio de rol inválido.');
+        if(!db.prepare('UPDATE person SET role=? WHERE id=?').run(role,id).changes)return fail(404,'Usuario inexistente.');
+        json(res,200,{ok:true});return false;
+      }
+      if(route==='/api/registration'&&req.method==='DELETE'){
+        db.prepare('DELETE FROM registration WHERE token=?').run(new URL(req.url,'http://localhost').searchParams.get('id'));
+        json(res,200,{ok:true});return false;
+      }
+      if(route==='/api/registration'&&req.method==='POST'){
+        const {replace}=await readJson(req);
+        const nonce=randomBytes(32).toString('hex'),key=sign(nonce);
+        if(replace){
+          if(!db.prepare('UPDATE registration SET token=?,nonce=?,expires=? WHERE token=?').run(digest(key),nonce,now+86400000,replace).changes)return fail(404,'Enlace no disponible.');
+        }else db.prepare('INSERT INTO registration(token,expires,nonce) VALUES(?,?,?)').run(digest(key),now+86400000,nonce);
+        json(res,201,{key});return false;
+      }
+      return fail(405,'Método inválido.');
     }
     if (req.method === "POST" && route === "/api/logout") {
       if (token)
@@ -83,7 +112,7 @@ export function auth(path, readJson, json) {
         db.exec('BEGIN IMMEDIATE');
         try{
           if(!setup&&!db.prepare('DELETE FROM registration WHERE token=? AND expires>?').run(digest(registration),Date.now()).changes){db.exec('ROLLBACK');return fail(403,'El enlace ya se usó o venció.')}
-          if(!db.prepare('INSERT OR IGNORE INTO person(username,salt,hash) VALUES(?,?,?)').run(username,salt,hash).changes){db.exec('ROLLBACK');return fail(409,'Ese nombre de usuario ya existe.')}
+          if(!db.prepare('INSERT OR IGNORE INTO person(username,salt,hash,role) VALUES(?,?,?,?)').run(username,salt,hash,setup?'owner':'user').changes){db.exec('ROLLBACK');return fail(409,'Ese nombre de usuario ya existe.')}
           db.exec('COMMIT');
         }catch(e){db.exec('ROLLBACK');throw e}
         user=account.get(username);

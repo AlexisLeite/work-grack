@@ -1,3 +1,4 @@
+import {backdrop} from './backdrop.js';
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import Editor from './Editor.jsx';
@@ -58,7 +59,7 @@ export default function Drawer({ task, projects, defaultProjectId, onSave, onCre
   }
 
   return (
-    <dialog ref={dialog} className="drawer" data-closing={closing || undefined}
+    <dialog onClick={backdrop} ref={dialog} className="drawer" data-closing={closing || undefined}
       onAnimationEnd={e => { if (closing && e.animationName === 'drawer-out') onClose(); }}
       onKeyDownCapture={e => {
         if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 's' || e.key === 'Enter')) {
@@ -67,7 +68,7 @@ export default function Drawer({ task, projects, defaultProjectId, onSave, onCre
         }
       }} aria-label={task ? 'Editar tarea' : 'Nueva tarea'}
       onCancel={(e) => { if (e.target === dialog.current) { e.preventDefault(); close(); } }}
-      onMouseDown={(e) => e.target === dialog.current && close()}
+
       onClose={(e) => e.target === dialog.current && onClose()}
       onKeyDown={(e) => {
         // ProseMirror consume Escape, así que se atiende acá; los campos internos que lo usan ya lo marcan.
