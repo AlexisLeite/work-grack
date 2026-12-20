@@ -305,15 +305,6 @@ nav .switcher h1 svg {width:16px;height:16px}
 nav .switcher .menu {left:auto;right:0;width:min(340px,90vw)}
 nav .switcher ~ .icon {margin-left:0}
 nav > a {white-space:nowrap}
-.projects {width:100%}
-.projects section {background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:18px 0;padding:20px;animation:appear-login 180ms var(--ease)}
-.projects h2 {font:650 21px var(--display);margin-bottom:12px}
-.projects form,.participant {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.projects input {flex:1;min-width:120px;max-width:100%}
-.projects section form,.projects section>button,.projects section>input {margin:12px 8px 0 0}
-.projects section>input {width:100%}
-.participant {padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;animation:fade 180ms}
-.participant button {margin-left:auto;color:var(--danger)}
 @media(max-width:850px){
  nav {gap:8px;flex-wrap:nowrap;padding-inline:10px}
  nav .switcher {flex:0 1 180px}
@@ -333,3 +324,41 @@ nav > a:last-of-type {margin-right:auto}
 nav > .switcher, nav > .icon {margin-left:0!important}
 nav {min-height:68px}
 html {scrollbar-gutter:stable}
+
+.directory,.pending-project,.project-dialog {border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.directory {overflow:hidden}
+.directory-bar,.project-row,.participant,.pending-project,.project-toggle,.project-dialog header,.project-dialog footer {display:flex;align-items:center;gap:12px}
+.directory-bar,.pending-project {padding:12px 16px;background:var(--hover);flex-wrap:wrap}
+.directory-bar strong,.pending-project span,.project-dialog h2 {margin-right:auto}
+.pending-project {margin-bottom:16px}
+.projects .btn {gap:7px;font-size:14px}
+.projects .btn svg,.project-toggle svg:first-child {width:16px;height:16px}
+.directory section {border-top:1px solid var(--line)}
+.project-row {padding:0 16px}
+.project-row:hover,.members {background:var(--hover)}
+.project-toggle {flex:1;min-width:0;text-align:left;min-height:62px;padding-block:12px}
+.project-toggle strong,.participant strong,.project-dialog h2 {overflow-wrap:anywhere}
+.project-toggle svg {color:var(--muted);transition:transform .18s}
+.project-toggle[aria-expanded=true] svg:first-child {transform:rotate(90deg)}
+.project-toggle small {margin-left:auto;flex:none}
+.members,.pending-project,.project-dialog[open] {animation:appear-login .18s var(--ease)}
+.participant {padding:10px 16px 10px 44px;border-top:1px solid var(--line);font-size:14px}
+.participant span {display:grid;place-items:center;background:var(--track);width:28px;height:28px;border-radius:50%;font-weight:600}
+.participant button {margin-left:auto;color:var(--danger)}
+.project-dialog {margin:auto;width:min(420px,94vw);padding:0;box-shadow:0 16px 60px #0003}
+.project-dialog::backdrop {background:#11161d88}
+.project-dialog form {padding:20px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.project-dialog h2 {font:600 19px var(--display)}
+.project-dialog label {display:grid;gap:7px;font-weight:550}
+.project-dialog input {width:100%;font-weight:400}
+.project-dialog footer {justify-content:flex-end}
+@media(max-width:600px){
+ .directory-bar {gap:8px;padding:10px}
+ .directory-bar strong {display:none}
+ .project-row {padding:0 10px}
+ .project-toggle {display:grid;grid-template-columns:16px 1fr;gap:2px 8px}
+ .project-toggle svg:nth-child(2){display:none}
+ .project-toggle small {grid-column:2;margin:0}
+ .participant {padding:10px;flex-wrap:wrap;gap:6px}
+ .projects .btn {font-size:13px;padding-inline:8px}
+}
