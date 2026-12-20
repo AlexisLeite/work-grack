@@ -299,7 +299,7 @@ tbody {animation:fade 180ms}
 .add-task svg { width:22px;height:22px }
 nav .switcher { margin:0 0 0 auto;flex:0 1 245px }
 nav .switcher h1 {font:inherit}
-nav .switcher h1 button {padding:8px 12px;width:100%;background:var(--surface);border:1px solid var(--line);justify-content:space-between}
+nav .switcher h1 button {padding:8px 12px;width:100%;background:transparent;border:0;justify-content:space-between}
 nav .switcher h1 span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 nav .switcher h1 svg {width:16px;height:16px}
 nav .switcher .menu {left:auto;right:0;width:min(340px,90vw)}
