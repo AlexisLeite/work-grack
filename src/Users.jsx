@@ -39,7 +39,7 @@ export default function Users({data}){
     {links.map(({id,key,expires})=>{
       const url=location.origin+'/#registro='+key;
       return <section className="user-line" key={id}>
-       <div className="link-info">{key?<input aria-label="Enlace de registro" readOnly value={url} onFocus={e=>e.target.select()}/>:<span>Enlace anterior · URL no recuperable</span>}
+       <div className="link-info">{key?<input aria-label="Enlace de registro" readOnly value={url} onFocus={e=>e.target.select()}/>:<span>Enlace · …{id.slice(-8)}</span>}
        <small>Un solo uso · Vence el {new Date(expires).toLocaleString('es-UY')}</small></div>
        {key?<button className="btn small" onClick={async()=>{try{await navigator.clipboard.writeText(url);copy(id)}catch{fail('Seleccioná el enlace para copiarlo manualmente.')}}}>{copied===id?<Check/>:<Copy/>}{copied===id?'Copiado':'Copiar'}</button>:
        <button className="btn small" disabled={busy} onClick={()=>{if(confirm('¿Invalidar este enlace y generar uno nuevo?'))run(()=>api.registerLink(id))}}>Reemplazar</button>}
