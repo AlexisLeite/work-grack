@@ -1,3 +1,4 @@
+import { DatabaseSync } from "node:sqlite";
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -165,6 +166,11 @@ try {
     ).status;
   assert.equal(await status(next), 401);
   await (await import("./board.mjs")).checkBoard(p);
+  const legacy = new DatabaseSync(dir + "/db");
+  legacy
+    .prepare("INSERT INTO registration(token,expires) VALUES(?,?)")
+    .run("0".repeat(56) + "abcdef12", Date.now() + 600000);
+  legacy.close();
   await (await import("./projects.mjs")).checkProjects(p, browser, base);
   await (await import("./interactions.mjs")).interactions(p);
   await (await import("./validation.mjs")).validation(p, base);

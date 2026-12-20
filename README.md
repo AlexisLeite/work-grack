@@ -42,7 +42,7 @@ Para probar con una base descartable ejecutá `npx playwright install chromium` 
 
 ## Proyectos y cuentas
 
-Solo alexis puede generar enlaces de registro en Proyectos. Cada enlace es de un solo uso y vence en 24 horas. Crear una cuenta no da acceso a ningún proyecto. El propietario invita por nombre de usuario y la persona acepta o rechaza desde Proyectos. El selector de la cabecera se aplica a Trabajo y Lista de tareas.
+La pestaña Usuarios está disponible para cuentas con rol owner. Solo alexis puede asignar roles y generar, reemplazar o revocar enlaces de registro. Las cuentas nuevas tienen rol user. Al respaldar la base, conservá también el archivo privado contiguo con sufijo .registration-key para volver a copiar los enlaces vigentes. Los enlaces anteriores sin URL recuperable se identifican por los últimos ocho caracteres del hash. Cada enlace es de un solo uso y vence en 24 horas. Crear una cuenta no da acceso a ningún proyecto. El propietario invita por nombre de usuario y la persona acepta o rechaza desde Proyectos. El selector de la cabecera se aplica a Trabajo y Lista de tareas.
 
 ## Pruebas
 
