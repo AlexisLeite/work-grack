@@ -195,7 +195,7 @@ export default function App() {
       </nav>
       {integrations && <Integrations close={()=>showIntegrations(false)} />}
       {data && (page==='users' && data.role==='owner' ? <Users data={data}/> : page==='projects' ? <Projects data={data} load={load} create={createProject} /> : !data.projects.length ? <FirstProject create={createProject} /> : page !== 'list'
-        ? <Work {...common} onMove={moveTask} onTimer={timeTask} />
+        ? <Work {...common} notify={notify} onMove={moveTask} onTimer={timeTask} />
         : <List key={data.activeProjectId} {...common} onDelete={deleteTask} />)}
       {drawer && data.projects.length > 0 && (!drawer.task || editing) && (
         <Drawer task={editing} projects={data.projects}

@@ -144,8 +144,16 @@ input:not([type=file]), select { min-height: 40px; padding: 0 12px; border-radiu
 .prose ul { list-style: disc; } .prose li > p { margin: 0; }
 .prose li.task { list-style: none; display: flex; align-items: flex-start; gap: .5em; margin-left: -1.4em; }
 .prose li.task > :first-child { display: flex; align-items: center; height: 1.5em; flex: none; }
-.prose li.task input { width: 1.05em; height: 1.05em; margin: 0; accent-color: var(--ink); cursor: pointer; }
-.prose li.task input:disabled { cursor: default; opacity: 1; }
+.prose li.task input { min-height: 0; padding: 0; width: 1.05em; height: 1.05em; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.card-text li.task input:disabled {
+  appearance: none; cursor: default; opacity: 1; border-radius: 3px; border: 1.5px solid currentColor;
+  background: transparent; display: grid; place-items: center;
+}
+.card-text li.task input:checked { background: var(--completed); border-color: var(--completed); }
+.card-text li.task input:checked::before {
+  content: ''; width: .3em; height: .6em; border: solid var(--c); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg);
+}
+.card-text li.task + li.task { margin-top: .3em; }
 .prose li.task > div { flex: 1; min-width: 0; }
 .prose li.task[data-checked=true] > div > p { color: var(--completed, var(--muted)); text-decoration: line-through; }
 .prose a { color: inherit; text-underline-offset: 2px; }

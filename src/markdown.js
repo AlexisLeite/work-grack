@@ -17,7 +17,7 @@ export const schema = new Schema({
       }),
     }],
     toDOM: (node) => (node.attrs.checked === null ? ['li', 0] : ['li', { class: 'task', 'data-checked': String(node.attrs.checked) },
-      ['input', { type: 'checkbox', disabled: '', ...(node.attrs.checked ? { checked: '' } : {}) }], ['div', 0]]),
+      ['span', ['input', { type: 'checkbox', disabled: '', ...(node.attrs.checked ? { checked: '' } : {}) }]], ['div', 0]]),
   }),
   marks: base.spec.marks,
 });

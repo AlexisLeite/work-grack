@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, Inbox, Palette, Pause, Timer } from 'lucide-react';
+import { Check, Copy, Inbox, Palette, Pause, Timer } from 'lucide-react';
 import { renderInto } from './markdown.js';
 
 
@@ -167,7 +167,7 @@ function useNow(active) {
   return now;
 }
 
-function Card({ task, color, colors, projectName, onUpdate, onOpen, onPointerDown, onShift, onTimer }) {
+function Card({ task, color, colors, projectName, onCopy, onUpdate, onOpen, onPointerDown, onShift, onTimer }) {
   const card = useRef(null);
   const title = useRef(null);
   const body = useRef(null);
@@ -238,6 +238,7 @@ function Card({ task, color, colors, projectName, onUpdate, onOpen, onPointerDow
           </button>
           {action(Check, 'Completar', () => onUpdate({ status: 'done' }))}
           {action(Inbox, 'Enviar a pendientes', () => onUpdate({ status: 'pending' }))}
+          {action(Copy, 'Copiar prompt', onCopy)}
           {action(Palette, 'Cambiar color', () => setPicking(true))}
         </>}
       </div>
@@ -245,9 +246,20 @@ function Card({ task, color, colors, projectName, onUpdate, onOpen, onPointerDow
   );
 }
 
-export default function Work({ data, onUpdate, onOpen, onMove, onTimer }) {
+export default function Work({ data, notify, onUpdate, onOpen, onMove, onTimer }) {
   const { tasks, projects, colors, activeProjectId } = data;
   const grid = useRef(null);
+  const copyPrompt = async task => {
+    const project = projects.find(p => p.id === task.projectId);
+    if (!project) return notify('No se encontró el proyecto de la tarea.');
+    const prompt = 'Arregla la tarea `' + task.title + '` del mcp de work stuff uy, del proyecto `' + project.name + '`. Al terminar haz commit y push y marca la tarjeta como completada';
+    try {
+      await navigator.clipboard.writeText(prompt);
+      notify('Prompt copiado');
+    } catch {
+      notify('No se pudo copiar. Revisá el permiso del portapapeles.');
+    }
+  };
   const doing = tasks
     .filter((t) => t.status === 'in_progress' && (!activeProjectId || t.projectId === activeProjectId))
     .sort((a, b) => positionOf(a) - positionOf(b));
@@ -272,6 +284,7 @@ export default function Work({ data, onUpdate, onOpen, onMove, onTimer }) {
           {shown.map((t) => (
             <Card key={t.id} task={t} colors={colors} color={colors.find((c) => c.id === t.colorId)}
               projectName={!activeProjectId && projects.find((p) => p.id === t.projectId)?.name}
+              onCopy={() => copyPrompt(t)}
               onUpdate={(patch) => onUpdate(t, patch)} onOpen={() => onOpen(t)}
               onPointerDown={(e) => start(e, t.id)} onShift={(step) => shift(t, step)} onTimer={(running) => onTimer(t, running)} />
           ))}
