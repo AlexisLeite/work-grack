@@ -16,6 +16,7 @@ const THEMES = [
   { id: 'dark', label: 'oscuro', Icon: Moon },
 ];
 
+const tabOrder = ['work', 'list', 'projects', 'users'];
 const currentPage = () => (location.hash === '#/usuarios' ? 'users' : location.hash === '#/proyectos' ? 'projects' : location.hash === '#/tareas' ? 'list' : 'work');
 
 // Las tarjetas se reacomodan con View Transitions donde el navegador las soporta.
@@ -27,12 +28,13 @@ function animate(update) {
 }
 
 // Al cambiar de pantalla, la vieja sale y la nueva entra deslizándose hacia el lado de la pestaña elegida.
+let activeTabTransition;
 function animateTab(direction, update) {
   const root = document.documentElement;
   root.dataset.tab = direction;
-  const transition = animate(update);
+  const transition = activeTabTransition = animate(update);
   if (!transition) return delete root.dataset.tab;
-  transition.finished.catch(() => {}).finally(() => { if (root.dataset.tab === direction) delete root.dataset.tab; });
+  transition.finished.catch(() => {}).finally(() => { if (activeTabTransition === transition) delete root.dataset.tab; });
 }
 
 function FirstProject({create}) {
@@ -72,8 +74,9 @@ export default function App() {
     const onHash = () => {
       const next = currentPage();
       if (next === shown.current) return;
+      const forward = tabOrder.indexOf(next) > tabOrder.indexOf(shown.current);
       shown.current = next;
-      animateTab(next === 'list' ? 'forward' : 'back', () => setPage(next));
+      animateTab(forward ? 'forward' : 'back', () => setPage(next));
     };
     const onVisible = () => document.visibilityState === 'visible' && load();
     addEventListener('hashchange', onHash);
