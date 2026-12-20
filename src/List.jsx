@@ -1,11 +1,11 @@
 import { useMemo, useState, useRef, useEffect } from 'react';
-import { Check, Plus, Play, Search, Trash2, ListFilter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Check, Play, Search, Trash2, ListFilter, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const noImages = (md) => md.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
 const day = new Intl.DateTimeFormat('es-UY', { day: 'numeric', month: 'short', year: 'numeric' });
 
-export default function List({ data, onUpdate, onDelete, onOpen, onNew }) {
+export default function List({ data, onUpdate, onDelete, onOpen }) {
   const { tasks, statuses, projects, colors } = data;
   const key = 'work.filters.'+data.username;
   const [saved] = useState(()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}});
@@ -44,10 +44,6 @@ export default function List({ data, onUpdate, onDelete, onOpen, onNew }) {
 
   return (
     <main>
-      <div className="list-head">
-        <h1>Lista de tareas</h1>
-        <button className="btn primary add-task" title="Nueva tarea" aria-label="Nueva tarea" onClick={onNew}><Plus /></button>
-      </div>
       <div className="filters">
         <label className="search">
           <Search />

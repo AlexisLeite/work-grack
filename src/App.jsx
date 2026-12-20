@@ -3,7 +3,7 @@ import ProjectSwitcher from './ProjectSwitcher.jsx';
 import { Integrations } from './Integrations.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Moon, Sun, SunMoon, LogOut, Plug } from 'lucide-react';
+import { LayoutGrid, ListChecks, Folder, Plus, Moon, Sun, SunMoon, LogOut, Plug } from 'lucide-react';
 import { api } from './api.js';
 import Drawer from './Drawer.jsx';
 import List from './List.jsx';
@@ -155,10 +155,11 @@ export default function App() {
   return (
     <>
       <nav aria-label="Pantallas">
-        <a href="#/trabajo" aria-current={page === 'work' ? 'page' : undefined}>Trabajo{page === 'work' && <i className="tab-line" />}</a>
-        <a href="#/tareas" aria-current={page === 'list' ? 'page' : undefined}>Lista de tareas{page === 'list' && <i className="tab-line" />}</a>
-        <a href="#/proyectos" aria-current={page === 'projects' ? 'page' : undefined}>Proyectos{page === 'projects' && <i className="tab-line" />}</a>
+        <a href="#/trabajo" aria-current={page === 'work' ? 'page' : undefined} aria-label="Trabajo" title="Trabajo"><LayoutGrid />Trabajo{page === 'work' && <i className="tab-line" />}</a>
+        <a href="#/tareas" aria-current={page === 'list' ? 'page' : undefined} aria-label="Lista de tareas" title="Lista de tareas"><ListChecks />Lista de tareas{page === 'list' && <i className="tab-line" />}</a>
+        <a href="#/proyectos" aria-current={page === 'projects' ? 'page' : undefined} aria-label="Proyectos" title="Proyectos"><Folder />Proyectos{page === 'projects' && <i className="tab-line" />}</a>
         {data?.projects.length>0 && <ProjectSwitcher projects={data.projects} tasks={data.tasks} activeId={data.activeProjectId} {...projectActions} />}
+        {data?.projects.length>0 && page!=='projects' && <button className="btn primary add-task" title="Nueva tarea" aria-label="Nueva tarea" onClick={common.onNew}><Plus /></button>}
         {theme && <button className="icon" title={themeLabel} aria-label={themeLabel} onClick={changeTheme}><theme.Icon /></button>}
         <button className="icon" style={{marginLeft:0}} title="Integraciones MCP" aria-label="Integraciones MCP" onClick={()=>showIntegrations(true)}><Plug /></button>
         <button className="icon" style={{marginLeft:0}} title="Cerrar sesión" aria-label="Cerrar sesión" onClick={async()=>{if((await fetch("/api/logout",{method:"POST"})).ok) location.replace("/");}}><LogOut /></button>

@@ -295,7 +295,7 @@ tbody {animation:fade 180ms}
 .drawer[data-closing]::backdrop { animation:fade 200ms reverse both }
 @keyframes drawer-out { to { transform:translateX(100%) } }
 
-.list-head .add-task { width:40px;padding:0;flex:none }
+.add-task { width:40px;padding:0;flex:none }
 .add-task svg { width:22px;height:22px }
 nav .switcher { margin:0 0 0 auto;flex:0 1 245px }
 nav .switcher h1 {font:inherit}
@@ -305,7 +305,7 @@ nav .switcher h1 svg {width:16px;height:16px}
 nav .switcher .menu {left:auto;right:0;width:min(340px,90vw)}
 nav .switcher ~ .icon {margin-left:0}
 nav > a {white-space:nowrap}
-.projects {max-width:850px}
+.projects {width:100%}
 .projects section {background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:18px 0;padding:20px;animation:appear-login 180ms var(--ease)}
 .projects h2 {font:650 21px var(--display);margin-bottom:12px}
 .projects form,.participant {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -314,9 +314,18 @@ nav > a {white-space:nowrap}
 .projects section>input {width:100%}
 .participant {padding:10px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;animation:fade 180ms}
 .participant button {margin-left:auto;color:var(--danger)}
-@media(max-width:760px){
- nav {flex-wrap:wrap;gap:6px}
- nav .switcher {order:5;flex:1 0 100%}
- nav .switcher ~ .icon:first-of-type {margin-left:auto!important}
+@media(max-width:850px){
+ nav {gap:8px;flex-wrap:nowrap;padding-inline:10px}
+ nav .switcher {flex:0 1 180px}
+ nav .switcher .menu {position:fixed;top:62px;right:10px}
  nav > a {font-size:13px}
+ nav > .icon,nav .add-task {width:30px;min-height:32px}
 }
+@media(max-width:580px){
+ nav {gap:4px}
+ nav > a {font-size:0;padding:8px}
+ nav > a svg {display:block}
+ nav .switcher h1 button {font-size:13px;padding:7px;gap:2px}
+ nav .switcher {max-width:34vw}
+}
+@media(min-width:581px){nav > a svg {display:none}}

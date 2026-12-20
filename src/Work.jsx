@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, Inbox, Palette, Pause, Plus, Timer } from 'lucide-react';
+import { Check, Inbox, Palette, Pause, Timer } from 'lucide-react';
 import { renderInto } from './markdown.js';
 
 
@@ -244,7 +244,7 @@ function Card({ task, color, colors, projectName, onUpdate, onOpen, onPointerDow
   );
 }
 
-export default function Work({ data, onUpdate, onOpen, onNew, onMove, onTimer }) {
+export default function Work({ data, onUpdate, onOpen, onMove, onTimer }) {
   const { tasks, projects, colors, activeProjectId } = data;
   const grid = useRef(null);
   const doing = tasks
@@ -266,10 +266,6 @@ export default function Work({ data, onUpdate, onOpen, onNew, onMove, onTimer })
 
   return (
     <main>
-      <div className="list-head">
-        <h1>Trabajo</h1>
-        <button className="btn primary add-task" title="Nueva tarea" aria-label="Nueva tarea" onClick={onNew}><Plus /></button>
-      </div>
       {doing.length ? (
         <div className="cards" ref={grid}>
           {shown.map((t) => (

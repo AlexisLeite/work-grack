@@ -18,7 +18,7 @@ export default function Projects({data,load,create}){
  const action=(id,action,username)=>api.membership({id,action,username});
  const invited=rows.filter(r=>r.username===data.username&&r.state==='invited');
  return <main className="projects">
-  <div className="list-head"><h1>Proyectos</h1><small>{data.username}</small></div>
+
   {error&&<p className="error" role="alert">{error}</p>}
   {invited.map(r=><section key={r.id}>
    <h2>{r.name}</h2><p>{rows.find(o=>o.id===r.id&&o.state==='owner')?.username} te invitó a participar.</p>
