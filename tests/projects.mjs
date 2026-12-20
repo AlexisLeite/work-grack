@@ -130,6 +130,47 @@ export async function checkProjects(p, browser, base) {
   );
   assert.deepEqual(await (await req(other, "integrations")).json(), []);
 
+  const original = (await state(other)).tasks.find(t => t.id === 1);
+  const change = async patch => {
+    assert.equal((await req(p, "tasks/1", "PATCH", patch)).status(), 200);
+  };
+  await other.getByRole("link", { name: "Trabajo" }).click();
+  await change({ status: "in_progress", body: "Primera nota" });
+  const card = other.locator('.card[data-id="1"]');
+  await card.getByText("Primera nota").waitFor({ state: "attached" });
+  await change({ body: "Segunda nota" });
+  await card.getByText("Segunda nota").waitFor({ state: "attached" });
+  await change({ status: "done" });
+  await card.waitFor({ state: "detached" });
+  await other.getByRole("link", { name: "Lista de tareas" }).click();
+  await other.getByLabel("Buscar tareas").fill("Compartida");
+  await other.getByText("Segunda nota").waitFor();
+  await change({ status: "in_progress", body: "**Tercera nota**" });
+  await other.locator('tr[data-status=in_progress]').getByText("Tercera nota").waitFor();
+  await other.getByRole("button", { name: "Compartida", exact: true }).click();
+
+  await other.locator(".title-input").fill("Título local");
+  await change({ body: "Nota remota" });
+  const editor = other.locator(".ProseMirror");
+  await editor.getByText("Nota remota").waitFor();
+  assert.equal(await other.locator(".title-input").inputValue(), "Título local");
+  await editor.fill("Borrador");
+  await change({ body: "Versión concurrente" });
+  await other.getByText("Usar cambios remotos").waitFor();
+  assert.equal(await editor.innerText(), "Borrador");
+  await other.getByText("Usar cambios remotos").click();
+  await editor.getByText("Versión concurrente").waitFor();
+  await other.getByText("Guardar cambios").click();
+  await other.locator(".drawer").waitFor({ state: "detached" });
+  await other.getByLabel("Buscar tareas").fill("");
+  const saved = (await state(p)).tasks.find(t => t.id === 1);
+  assert.equal(saved.title, "Título local");
+  assert.equal(saved.body, "Versión concurrente");
+  await change({ title: original.title, status: original.status, body: original.body });
+  await projects(other);
+  await other.locator(".project-toggle").click();
+  await other.getByText("Participante", { exact: true }).waitFor();
+
   await p.getByText("Retirar", { exact: true }).click();
   await p.getByText("Confirmar", { exact: true }).click();
   await other
