@@ -26,7 +26,7 @@ small { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums
 .hint { color: var(--muted); font-size: 14px; margin-left: 8px; }
 
 nav, main { max-width: 1240px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 40px); }
-nav { display: flex; gap: 24px; padding-top: 20px; }
+nav { position:sticky; top:0; z-index:10; background:var(--bg); display:flex; gap:clamp(5px,2vw,24px); padding-block:14px; align-items:center; }
 nav .icon { margin-left: auto; }
 nav .icon:hover { background: var(--track); }
 nav a { position: relative; color: var(--muted); text-decoration: none; padding: 6px 0; font-weight: 500; transition: color 200ms; }
@@ -36,7 +36,7 @@ nav a[aria-current] { color: var(--ink); }
 
 /* Cambio de pestaña: la pantalla sale y entra hacia el lado de la pestaña elegida; el subrayado se desliza. */
 :root[data-tab] main { view-transition-name: page; }
-:root[data-tab] .card, :root[data-tab] .card-add { view-transition-name: none !important; }
+:root[data-tab] .card { view-transition-name: none !important; }
 :root[data-tab=forward] { --dir: 1; }
 :root[data-tab=back] { --dir: -1; }
 ::view-transition-group(tab-line) { animation-duration: 340ms; animation-timing-function: var(--ease); }
@@ -44,7 +44,7 @@ nav a[aria-current] { color: var(--ink); }
 ::view-transition-new(page) { animation: page-in 320ms var(--ease) 60ms both; }
 @keyframes page-out { to { opacity: 0; transform: translateX(calc(var(--dir) * -32px)); } }
 @keyframes page-in { from { opacity: 0; transform: translateX(calc(var(--dir) * 32px)); } }
-main { padding-top: 32px; padding-bottom: 96px; }
+main { padding-top: 18px; padding-bottom: 96px; }
 h1 { font: 700 32px/1.15 var(--display); letter-spacing: -.02em; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border-radius: 10px;
@@ -60,7 +60,7 @@ input:not([type=file]), select { min-height: 40px; padding: 0 12px; border-radiu
 ::placeholder { color: var(--muted); opacity: 1; }
 
 /* Proyecto activo */
-.switcher { position: relative; margin-bottom: 24px; }
+.switcher { position: relative; min-width:0; flex:1; }
 .switcher h1 button { display: flex; align-items: center; gap: 8px; max-width: 100%; text-align: left; border-radius: 8px; }
 .switcher h1 span { overflow-wrap: anywhere; }
 .switcher h1 svg { width: 24px; height: 24px; color: var(--muted); }
@@ -86,17 +86,13 @@ input:not([type=file]), select { min-height: 40px; padding: 0 12px; border-radiu
   border-radius: 18px; background: light-dark(var(--c), color-mix(in oklab, var(--c) 90%, #000)); cursor: pointer;
   transition: background-color 200ms, box-shadow 200ms, scale 200ms var(--ease); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .card[data-dragging] { z-index: 3; cursor: grabbing; scale: 1.03; box-shadow: 0 18px 40px rgb(20 23 27 / .22); }
-.card-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 264px; border-radius: 18px;
-  border: 2px dashed var(--line); color: var(--muted); font-weight: 550; view-transition-name: card-add; transition: border-color 200ms, color 200ms, background-color 200ms; }
-.cards:not(:has([data-dragging])) .card-add:hover { border-color: var(--muted); color: var(--ink); background: color-mix(in srgb, var(--surface) 50%, transparent); }
-.card-add svg { width: 28px; height: 28px; }
 .card > h2 { position: absolute; inset: 0 14px auto; text-align: center; transform-origin: top center;
   transform: translateY(calc(50cqh - 50%)); transition: transform var(--t); font: 700 30px/1.12 var(--display); letter-spacing: -.02em; }
 .card > h2 button { font: inherit; letter-spacing: inherit; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4;
   overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; width: 100%; padding: 0 6px 3px; }
 .card-text { position: absolute; inset: calc(var(--title-h) * var(--s) + 26px) 20px 60px; overflow: hidden; opacity: 0; transform: translateY(12px);
   transition: opacity 160ms, transform var(--t); font-size: 14px; mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
-  overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: transparent transparent; padding-right: 4px; }
+  overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; padding-right: 4px; }
 .card-text::after { content: ''; display: block; height: 16px; }
 .card-text::-webkit-scrollbar { width: 4px; }
 .card-text::-webkit-scrollbar-thumb { background: transparent; border-radius: 4px; }
@@ -164,10 +160,6 @@ input:not([type=file]), select { min-height: 40px; padding: 0 12px; border-radiu
 /* Lista */
 .list-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
 .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
-.segmented { display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--track); max-width: 100%; overflow-x: auto; }
-.segmented button { min-height: 34px; padding: 0 12px; border-radius: 8px; white-space: nowrap; font-weight: 500; }
-.segmented button[aria-pressed=true] { background: var(--raised); }
-.segmented button[aria-pressed=true] small { color: inherit; }
 .search { position: relative; flex: 1 1 240px; }
 .search svg { position: absolute; left: 12px; top: 11px; color: var(--muted); pointer-events: none; }
 .search input { width: 100%; padding-left: 38px; }
@@ -252,9 +244,13 @@ input.link-input { flex: 1; min-height: 32px; margin-right: 6px; border-radius: 
   .cell-actions { min-width: 0; }
   input:not([type=file]), select, .ProseMirror { font-size: 16px; }
   input.title-input { font-size: 26px; }
-  .filters select, .search { flex: 1 1 100%; }
-  .segmented { width: 100%; }
-  .segmented button { padding: 0 9px; font-size: 14px; }
+  .filters .search { flex: 1 1 100%; }
+  .filters select { flex: 1; min-width:0; }
+  nav a { font-size:14px; }
+  nav .icon { width:30px; }
+  .list-head h1 { font-size:23px; }
+  .list-head .btn { padding-inline:10px; }
+  .switcher .menu {width:min(340px,90vw)}
   .drawer-body { padding: 16px 20px 20px; gap: 16px; }
   .drawer-tools :is(select, input) { max-width: 160px; }
 }
@@ -281,3 +277,20 @@ input.link-input { flex: 1; min-height: 32px; margin-right: 6px; border-radius: 
 .integrations select,.integrations button {color:inherit;font:inherit;background:var(--bg);padding:9px 12px;border-radius:10px;border:none;min-width:0}
 .integrations .approve {background:#edbe45;color:#1b1e23;font-weight:600}
 @media(prefers-reduced-motion:no-preference){.integrations[open],.integrations section,.integrations form {animation:appear-login .18s ease-out}}
+
+.list-head .btn { gap:6px }
+.state-filter { position:relative }
+.state-filter > .btn { gap:6px; padding:0 12px }
+.state-filter > .btn:has(span) { background:var(--ink); color:var(--on-ink) }
+.state-filter .menu { left:auto; right:0; width:222px; animation:appear-login 160ms var(--ease) }
+.state-filter label,.state-filter .menu button { display:flex; align-items:center; gap:10px; padding:9px 10px; cursor:pointer; border-radius:8px; width:100% }
+.state-filter label:hover,.state-filter .menu button:hover { background:var(--hover) }
+.state-filter input[type=checkbox] { margin:0; width:16px; height:16px; min-height:0; accent-color:var(--ink) }
+.state-filter small { margin-left:auto }
+.state-filter .menu button { color:var(--muted); font-size:14px }
+.pagination {display:flex; align-items:center; justify-content:flex-end; gap:6px; margin-top:12px}
+.pagination small {margin-right:10px}
+tbody {animation:fade 180ms}
+.drawer[data-closing] { animation:drawer-out 200ms ease-in both; pointer-events:none }
+.drawer[data-closing]::backdrop { animation:fade 200ms reverse both }
+@keyframes drawer-out { to { transform:translateX(100%) } }

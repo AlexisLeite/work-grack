@@ -266,7 +266,10 @@ export default function Work({ data, projectActions, onUpdate, onOpen, onNew, on
 
   return (
     <main>
-      <ProjectSwitcher projects={projects} tasks={tasks} activeId={activeProjectId} {...projectActions} />
+      <div className="list-head">
+        <ProjectSwitcher projects={projects} tasks={tasks} activeId={activeProjectId} {...projectActions} />
+        <button className="btn primary" onClick={onNew}><Plus />Nueva tarea</button>
+      </div>
       {doing.length ? (
         <div className="cards" ref={grid}>
           {shown.map((t) => (
@@ -275,13 +278,13 @@ export default function Work({ data, projectActions, onUpdate, onOpen, onNew, on
               onUpdate={(patch) => onUpdate(t, patch)} onOpen={() => onOpen(t)}
               onPointerDown={(e) => start(e, t.id)} onShift={(step) => shift(t, step)} onTimer={(running) => onTimer(t, running)} />
           ))}
-          <button className="card-add" onClick={onNew}><Plus /><span>Nueva tarea</span></button>
+
         </div>
       ) : (
         <div className="empty">
           <p>No hay tareas en progreso{activeProjectId ? ' en este proyecto' : ''}.</p>
           <div>
-            <button className="btn primary" onClick={onNew}>Nueva tarea</button>
+
             <a className="btn" href="#/tareas">Elegir una de la lista</a>
           </div>
         </div>

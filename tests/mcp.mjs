@@ -40,7 +40,9 @@ try {
   await p.locator("[name=password]").fill(password);
   await p.locator("[name=repeat]").fill(password);
   await p.locator("button").click();
-  await p.locator("nav").waitFor();
+  await p.getByLabel("Nombre del proyecto").fill("Pruebas");
+  await p.getByText("Crear proyecto", {exact:true}).click();
+  await p.getByTitle("Cambiar proyecto activo").waitFor();
   assert.equal((await p.request.get(resource)).status(), 401);
   const client = await (
     await fetch(base + "/register", {
@@ -149,6 +151,7 @@ try {
       })
     ).status;
   assert.equal(await status(next), 401);
+  await (await import("./board.mjs")).checkBoard(p);
   const session = await approve("session");
   assert.equal(await status(session), 405);
   await p.goto(base);

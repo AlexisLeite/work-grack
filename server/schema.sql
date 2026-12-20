@@ -90,5 +90,4 @@ INSERT INTO color (id, name, hex) VALUES
   (10, 'Rosa',      '#E6B7C3')
 ON CONFLICT (id) DO UPDATE SET name = excluded.name, hex = excluded.hex;
 
-INSERT INTO project (name) SELECT 'General' WHERE NOT EXISTS (SELECT 1 FROM project);
 INSERT OR IGNORE INTO workspace (id, active_project_id) VALUES (1, NULL);

@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+
+export async function checkBoard(p) {
+  await p.evaluate(async () => {
+    const post = async (path, body) => {
+      const result = await fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      if(!result.ok)throw Error(await result.text());
+    };
+    await post('projects',{name:'Segundo'});
+    for(let i=0;i<15;i++) await post('tasks',{title:'Fila '+i,projectId:1,status:i===0?'done':i===1?'pending':'in_progress'});
+  });
+  await p.reload();
+  const button = name => p.getByRole('button',{name,exact:true});
+  await p.locator('.card-text').first().hover();
+  await p.mouse.wheel(0,500);
+  await p.waitForFunction(()=>scrollY>0);
+  assert.equal((await p.locator('nav').boundingBox()).y,0);
+  await p.evaluate(()=>scrollTo(0,0));
+  await p.getByTitle('Cambiar proyecto activo').click();
+  await p.locator('.project-option').filter({hasText:'Segundo'}).click();
+  await p.locator('.empty').waitFor();
+  for(const shortcut of ['Control+s','Control+Enter']){
+    await button('Nueva tarea').click();
+    await p.locator('.title-input').fill(shortcut);
+    await p.locator('.ProseMirror').press(shortcut);
+    await p.locator('.drawer').waitFor({state:'detached'});
+    await p.getByText(shortcut,{exact:true}).waitFor();
+  }
+  await button('Nueva tarea').click();
+  await p.keyboard.press('Escape');
+  await p.locator('.drawer[data-closing]').waitFor({state:'attached'});
+  await p.locator('.drawer').waitFor({state:'detached'});
+  await p.getByText('Lista de tareas',{exact:true}).click();
+  await p.locator('tbody').waitFor();
+  assert.equal(await p.locator('tbody tr').count(),10);
+  await button('Página siguiente').click();
+  assert.equal(await p.locator('tbody tr').count(),8);
+  await button('Filtrar por estado').click();
+  await p.getByRole('checkbox').first().check();
+  await p.getByRole('checkbox').last().check();
+  assert.equal(await p.locator('tbody tr').count(),3);
+  await p.keyboard.press('Escape');
+  await p.setViewportSize({width:375,height:760});
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+}

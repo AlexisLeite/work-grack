@@ -32,6 +32,23 @@ function animateTab(direction, update) {
   transition.finished.catch(() => {}).finally(() => { if (root.dataset.tab === direction) delete root.dataset.tab; });
 }
 
+function FirstProject({create}) {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  return <main className="access"><form onSubmit={async e => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try { await create(e.currentTarget.elements.project.value.trim()); }
+    catch (err) { setError(err.message); setBusy(false); }
+  }}>
+    <h1>Creá tu primer proyecto</h1>
+    <label>Nombre del proyecto<input name="project" autoFocus required maxLength={60} /></label>
+    {error && <p role="alert">{error}</p>}
+    <button disabled={busy}>Crear proyecto</button>
+  </form></main>;
+}
+
 export default function App() {
   const [integrations,showIntegrations] = useState(false);
   const [data, setData] = useState(null);
@@ -119,7 +136,7 @@ export default function App() {
     }),
     onSelect: (id) => attempt(async () => {
       await api.setActiveProject(id);
-      setData((d) => ({ ...d, activeProjectId: id }));
+      animate(() => setData((d) => ({ ...d, activeProjectId: id })));
     }),
   };
 
@@ -143,7 +160,7 @@ export default function App() {
         <button className="icon" style={{marginLeft:0}} title="Cerrar sesión" aria-label="Cerrar sesión" onClick={async()=>{if((await fetch("/api/logout",{method:"POST"})).ok) location.replace("/");}}><LogOut /></button>
       </nav>
       {integrations && <Integrations close={()=>showIntegrations(false)} />}
-      {data && (page === 'work'
+      {data && (!data.projects.length ? <FirstProject create={createProject} /> : page === 'work'
         ? <Work {...common} projectActions={projectActions} onMove={moveTask} onTimer={timeTask} />
         : <List {...common} onDelete={deleteTask} />)}
       {drawer && (

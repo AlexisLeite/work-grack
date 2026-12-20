@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Check, Play, Search, Trash2 } from 'lucide-react';
+import { useMemo, useState, useRef, useEffect } from 'react';
+import { Check, Play, Search, Trash2, ListFilter, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const fold = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const noImages = (md) => md.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
@@ -7,7 +7,16 @@ const day = new Intl.DateTimeFormat('es-UY', { day: 'numeric', month: 'short', y
 
 export default function List({ data, onUpdate, onDelete, onOpen, onNew }) {
   const { tasks, statuses, projects, colors } = data;
-  const [status, setStatus] = useState(null);
+  const [selected, setSelected] = useState([]);
+  const [open, setOpen] = useState(false);
+  const filter = useRef(null);
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    if (!open) return;
+    const outside = e => { if (!filter.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
   const [project, setProject] = useState('');
   const [query, setQuery] = useState('');
   const [deleting, setDeleting] = useState(null);
@@ -20,7 +29,14 @@ export default function List({ data, onUpdate, onDelete, onOpen, onNew }) {
       return words.every((w) => text.includes(w));
     });
   }, [tasks, project, query]);
-  const rows = status ? found.filter((t) => t.status === status) : found;
+  const rows = selected.length ? found.filter(t => selected.includes(t.status)) : found;
+  const pages = Math.max(1, Math.ceil(rows.length / 10));
+  const current = Math.min(page, pages);
+  useEffect(() => { if (page > pages) setPage(pages); }, [page, pages]);
+  const go = n => {
+    setPage(n);
+    window.scrollTo({top:0, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
+  };
   const count = (code) => found.filter((t) => !code || t.status === code).length;
 
   return (
@@ -30,28 +46,38 @@ export default function List({ data, onUpdate, onDelete, onOpen, onNew }) {
         <button className="btn primary" onClick={onNew}>Nueva tarea</button>
       </div>
       <div className="filters">
-        <div className="segmented" role="group" aria-label="Filtrar por estado">
-          {[{ code: null, label: 'Todas' }, ...statuses].map((s) => (
-            <button key={s.label} aria-pressed={status === s.code} onClick={() => setStatus(s.code)}>
-              {s.label} <small>{count(s.code)}</small>
-            </button>
-          ))}
-        </div>
-        <select aria-label="Filtrar por proyecto" value={project} onChange={(e) => setProject(e.target.value)}>
+        <label className="search">
+          <Search />
+          <input type="search" placeholder="Buscar en títulos y descripciones" aria-label="Buscar tareas" value={query} onChange={(e) => {setQuery(e.target.value);setPage(1);}} />
+        </label>
+        <select aria-label="Filtrar por proyecto" value={project} onChange={(e) => {setProject(e.target.value);setPage(1);}}>
           <option value="">Todos los proyectos</option>
           {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
-        <label className="search">
-          <Search />
-          <input type="search" placeholder="Buscar en títulos y descripciones" aria-label="Buscar tareas" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
+        <div className="state-filter" ref={filter} onKeyDown={e => {
+          if (e.key === 'Escape') { setOpen(false); filter.current.querySelector('button').focus(); }
+        }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+          <button className="btn" aria-expanded={open} title="Filtrar por estado" aria-label="Filtrar por estado" onClick={() => setOpen(!open)}>
+            <ListFilter />{selected.length > 0 && <span>{selected.length}</span>}
+          </button>
+          {open && <div className="menu" role="group" aria-label="Estados">
+            {statuses.map(({code,label}) => <label key={code}>
+              <input type="checkbox" checked={selected.includes(code)} onChange={e => {
+                setSelected(e.target.checked ? [...selected,code] : selected.filter(x=>x!==code));
+                setPage(1);
+              }} />{label}<small>{count(code)}</small>
+            </label>)}
+            <button onClick={()=>{setSelected([]);setPage(1);}}>Todos los estados</button>
+          </div>}
+        </div>
       </div>
 
       {rows.length ? (
+        <>
         <table>
           <thead><tr><th>Tarea</th><th>Proyecto</th><th>Estado</th><th>Creada</th><th><span className="sr">Acciones</span></th></tr></thead>
-          <tbody>
-            {rows.map((t) => {
+          <tbody key={current}>
+            {rows.slice((current-1)*10,current*10).map((t) => {
               const icon = (Icon, label, run) => (
                 <button className="icon" title={label} aria-label={`${label}: ${t.title}`} onClick={run}><Icon /></button>
               );
@@ -78,11 +104,17 @@ export default function List({ data, onUpdate, onDelete, onOpen, onNew }) {
             })}
           </tbody>
         </table>
+        {pages > 1 && <div className="pagination" role="group" aria-label="Paginación">
+          <small aria-live="polite">Página {current} de {pages} · {rows.length} tareas</small>
+          <button className="icon" aria-label="Página anterior" disabled={current===1} onClick={()=>go(current-1)}><ChevronLeft /></button>
+          <button className="icon" aria-label="Página siguiente" disabled={current===pages} onClick={()=>go(current+1)}><ChevronRight /></button>
+        </div>}
+        </>
       ) : (
         <div className="empty">
           {tasks.length ? <>
             <p>Ninguna tarea coincide con estos filtros.</p>
-            <div><button className="btn" onClick={() => { setStatus(null); setProject(''); setQuery(''); }}>Quitar filtros</button></div>
+            <div><button className="btn" onClick={() => { setSelected([]);setPage(1); setProject(''); setQuery(''); }}>Quitar filtros</button></div>
           </> : <p>Todavía no hay tareas. Creá la primera con “Nueva tarea”.</p>}
         </div>
       )}
