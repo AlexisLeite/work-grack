@@ -99,6 +99,7 @@ export async function checkProjects(p, browser, base) {
   await p.getByText("Ese usuario todavía no está registrado.").waitFor();
   await invite("carla");
   await p.getByText("Invitación pendiente").waitFor();
+  assert.equal((await req(p, "tasks/1", "PATCH", { assignTo: "carla" })).status(), 400);
   await projects(other);
   await other.getByText("Aceptar").waitFor();
   assert.equal(await other.getByText("Enlace de registro").count(), 0);
@@ -138,7 +139,19 @@ export async function checkProjects(p, browser, base) {
   await change({ status: "in_progress", body: "Primera nota" });
   const card = other.locator('.card[data-id="1"]');
   await card.getByText("Primera nota").waitFor({ state: "attached" });
-  await change({ assignment: "claim", urgent: true });
+  await card.hover();
+  const assign = card.getByRole("button", {name: "Asignar a"});
+  await assign.click();
+  const picker = other.getByRole("dialog", {name: "Asignar a"});
+  await picker.getByRole("button", {name: "carla"}).waitFor();
+  await other.mouse.click(4,4);
+  await picker.waitFor({state: "detached"});
+  await card.hover();
+  await assign.click();
+  await picker.getByRole("button", {name: "alexis"}).click();
+  await card.getByTitle("alexis").waitFor();
+  assert.equal((await state(p)).tasks.find(t => t.id === 1).assignee, "alexis");
+  await change({ urgent: true });
   await card.getByTitle("alexis").waitFor();
   await card.hover();
   await card.getByLabel("Tomar tarea").click();

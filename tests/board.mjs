@@ -14,7 +14,7 @@ export async function checkBoard(p) {
     for (let i = 0; i < 15; i++)
       await post("tasks", {
         title: "Fila " + i,
-        body: i === 2 ? "- [ ] Pendiente\n- [x] Terminada" : "",
+        body: i === 2 ? "- [ ] Pendiente\n- [x] Terminada" + "\n\nMás detalles".repeat(12) : "",
         projectId: 1,
         status: i === 0 ? "done" : i === 1 ? "pending" : "in_progress",
       });
@@ -44,7 +44,26 @@ export async function checkBoard(p) {
   }));
   assert.deepEqual(boxes, [false, true].map(checked => ({ checked, aligned: true, square: true })));
   await p.evaluate(() => scrollTo(0, 0));
-  await p.locator(".card-text").first().hover();
+  const heading = card.locator("h2");
+  await heading.hover();
+  assert.equal(await card.locator(".card-text").evaluate(el => getComputedStyle(el).opacity), "0");
+  const y = await p.evaluate(() => scrollY);
+  await p.mouse.wheel(0, 100);
+  await card.locator(".card-text:not([inert])").waitFor();
+  await p.waitForFunction(() => {
+    const el = document.querySelector(".card[data-open] .card-text");
+    return el && getComputedStyle(el).opacity === "1" && !el.getAnimations().length;
+  });
+  assert.equal(await p.evaluate(() => scrollY), y);
+  await p.mouse.wheel(0, 80);
+  await p.waitForFunction(() => document.querySelector(".card[data-open] .card-text")?.scrollTop > 0);
+  await p.mouse.move(1, 1);
+  await card.locator(".card-text[inert]").waitFor({state: "attached"});
+  await heading.locator("button").press("ArrowDown");
+  await card.locator(".card-text:not([inert])").waitFor();
+  await p.keyboard.press("Escape");
+  await p.evaluate(() => scrollTo(0, 0));
+  await p.locator(".card").first().hover({position:{x:60,y:50}});
   await p.mouse.wheel(0, 500);
   await p.waitForFunction(() => scrollY > 0);
   assert.equal((await p.locator("nav").boundingBox()).y, 0);
