@@ -138,13 +138,20 @@ export async function checkProjects(p, browser, base) {
   await change({ status: "in_progress", body: "Primera nota" });
   const card = other.locator('.card[data-id="1"]');
   await card.getByText("Primera nota").waitFor({ state: "attached" });
-  await change({ body: "Segunda nota" });
+  await change({ assignment: "claim", urgent: true });
+  await card.getByTitle("alexis").waitFor();
+  await card.hover();
+  await card.getByLabel("Tomar tarea").click();
+  await card.getByTitle("carla").waitFor();
+  assert.equal((await req(p, "tasks/1", "PATCH", { assignment: "release" })).status(), 409);
+  await change({ body: "Segunda nota", urgent: false });
   await card.getByText("Segunda nota").waitFor({ state: "attached" });
   await change({ status: "done" });
   await card.waitFor({ state: "detached" });
   await other.getByRole("link", { name: "Lista de tareas" }).click();
   await other.getByLabel("Buscar tareas").fill("Compartida");
   await other.getByText("Segunda nota").waitFor();
+  await other.getByText("@carla").waitFor();
   await change({ status: "in_progress", body: "**Tercera nota**" });
   await other.locator('tr[data-status=in_progress]').getByText("Tercera nota").waitFor();
   await other.getByRole("button", { name: "Compartida", exact: true }).click();
@@ -178,5 +185,6 @@ export async function checkProjects(p, browser, base) {
     .waitFor({ state: "detached" });
   assert.deepEqual((await state(other)).tasks, []);
   assert.equal((await req(other, "tasks/1", "DELETE")).status(), 403);
+  assert.equal((await state(p)).tasks.find(t => t.id === 1).assignee, null);
   await p.getByRole("link", { name: "Trabajo" }).click();
 }

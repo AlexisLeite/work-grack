@@ -53,8 +53,23 @@ export async function interactions(p) {
   await card.hover();
   await card.getByLabel("Cronometrar dedicación").click();
   await card.getByLabel("Pausar cronómetro").click();
-  await card.getByLabel("Cambiar color").click();
-  await card.getByLabel("Laguna").click();
+  assert.equal(await card.getByLabel("Cambiar color").count(), 0);
+  await card.getByLabel("Marcar como urgente").click();
+  await card.getByLabel("Quitar prioridad").click();
+  await card.getByLabel("Adquirir tarea").click();
+  await card.locator(".assignee").waitFor();
+  const filter = async text => {
+    await p.locator(".responsibility > button").click();
+    await p.getByRole("button", { name: text, exact: true }).click();
+  };
+  await filter("Mis tareas");
+  await p.waitForFunction(() => document.querySelectorAll(".card").length === 1);
+  await filter("Sin asignar");
+  await card.waitFor({state:"detached"});
+  await filter("Todas las tareas");
+  await card.hover();
+  await card.getByLabel("Liberar tarea").click();
+  await card.locator(".assignee").waitFor({state:"detached"});
   await p.mouse.move(2, 2);
   await card.hover();
   await card.getByLabel("Enviar a pendientes").click();

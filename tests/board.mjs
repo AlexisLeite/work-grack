@@ -34,6 +34,7 @@ export async function checkBoard(p) {
     return card;
   }
   const card = await copyPrompt("Fila 2", "Pruebas");
+  assert.equal(await card.locator(".task-progress").textContent(), "1/2");
   const boxes = await card.locator("li.task").evaluateAll(items => items.map(item => {
     const box = item.querySelector("input");
     const rect = box.getBoundingClientRect();

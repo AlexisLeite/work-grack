@@ -15,6 +15,9 @@ export async function validation(p, base) {
     { status: "wrong" },
     { position: "abc" },
     { colorId: 0 },
+    { colorId: 2 },
+    { urgent: 42 },
+    { assignment: "alexis" },
   ])
     await request("tasks/1", "PATCH", patch, 400);
   await request(

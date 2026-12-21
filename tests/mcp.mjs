@@ -141,6 +141,12 @@ try {
   });
   await p.getByText("MCP Test").first().waitFor();
   assert.equal((await call("list_tasks")).total, 1);
+  assert.equal((await call("list_tasks", { responsibility: "unassigned" })).total, 1);
+  const claimed = await call("update_task", { id, assignment: "claim", urgent: true });
+  assert.equal(claimed.assignee, "alexis");
+  assert.equal((await call("list_tasks", { responsibility: "mine", urgent: true })).total, 1);
+  assert.equal((await call("list_tasks", { responsibility: "unassigned" })).total, 0);
+  await call("update_task", { id, assignment: "release", urgent: false });
   assert.equal((await call("search_tasks", { query: "MCP" })).total, 1);
   assert.equal((await call("get_task", { id })).title, "MCP Test");
   await call("update_task", { id, body: "- [x] Probado" });
