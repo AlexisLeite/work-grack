@@ -185,6 +185,24 @@ function Card({ task, color, username, projectName, onCopy, onUpdate, onOpen, on
   }, []);
   useLayoutEffect(() => { if (doc) renderInto(body.current, doc); }, [doc]);
 
+  // El primer gesto sobre el título abre la vista previa sin desplazar la página.
+  useEffect(() => {
+    const heading = title.current;
+    const reveal = e => {
+      if (e.ctrlKey || e.deltaY <= 0 || !body.current || card.current.hasAttribute('data-dragging')) return;
+      if (!card.current.hasAttribute('data-open')) {
+        e.preventDefault();
+        body.current.scrollTop = 0;
+        setOpen(true);
+      } else if (body.current.scrollHeight > body.current.clientHeight + body.current.scrollTop + 1) {
+        e.preventDefault();
+        body.current.scrollTop += e.deltaY * (e.deltaMode === 1 ? 20 : e.deltaMode === 2 ? body.current.clientHeight : 1);
+      }
+    };
+    heading.addEventListener('wheel', reveal, { passive: false });
+    return () => heading.removeEventListener('wheel', reveal);
+  }, []);
+
   // Se cierra al tocar o enfocar algo fuera de la tarjeta.
   const expanded = open;
   useEffect(() => {
@@ -207,9 +225,15 @@ function Card({ task, color, username, projectName, onCopy, onUpdate, onOpen, on
   return (
     <article ref={card} className="card" data-open={expanded || undefined} data-running={running || undefined}
       style={{ '--c': color.hex, viewTransitionName: `task-${task.id}` }}
+      onPointerLeave={e => { if (e.pointerType === 'mouse') setOpen(false); }}
       data-id={task.id} onPointerDown={onPointerDown} onDragStart={(e) => e.preventDefault()}
       onKeyDown={(e) => {
         if (e.key === 'Escape') setOpen(false);
+        if (!e.altKey && e.key === 'ArrowDown' && title.current.contains(e.target) && body.current) {
+          e.preventDefault();
+          body.current.scrollTop = open ? body.current.scrollTop + 40 : 0;
+          setOpen(true);
+        }
         // Alt + flechas mueve la tarjeta con el teclado.
         const step = e.altKey && { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
         if (step) { e.preventDefault(); onShift(step); }
@@ -224,8 +248,8 @@ function Card({ task, color, username, projectName, onCopy, onUpdate, onOpen, on
         {task.assignee.slice(0, 2).toUpperCase()}
       </span>}
       {count && <span className="task-progress"><ListChecks />{count}</span>}
-      <h2 ref={title}><button title="Abrir tarea (Alt + flechas para moverla)">{task.title}</button></h2>
-      {task.body ? <div ref={body} className="card-text prose" /> : <p className="card-text none">Sin descripción</p>}
+      <h2 ref={title}><button aria-expanded={open} title="Abrir tarea (↓ para ver detalles, Alt + flechas para moverla)">{task.title}</button></h2>
+      {task.body ? <div ref={body} inert={!open} className="card-text prose" /> : <p className="card-text none">Sin descripción</p>}
       {meta && <span className="card-project">{running && <i className="live-dot" />}{meta}</span>}
       <div className="card-bar">
           <button className="card-action timer" data-running={running || undefined} aria-pressed={running}

@@ -117,14 +117,13 @@ input:not([type=file]), select { min-height: 40px; padding: 0 12px; border-radiu
   animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
 .card-project { font-variant-numeric: tabular-nums; }
-.card:is([data-open], :has(:focus-visible)) > h2 { transform: translateY(16px) scale(var(--s)); }
-.card:is([data-open], :has(:focus-visible)) .card-text { opacity: 1; transform: none; transition-delay: 60ms; overflow-y: auto; }
+.card[data-open] > h2 { transform: translateY(16px) scale(var(--s)); }
+.card:not([data-open]) .card-text { pointer-events: none; }
+.card[data-open] .card-text { opacity: 1; transform: none; transition-delay: 60ms; overflow-y: auto; }
 .card:is([data-open], :has(:focus-visible)) .card-bar { opacity: 1; transform: none; pointer-events: auto; }
 .card:is([data-open], :has(:focus-visible)) .card-project { opacity: 0; }
 @media (hover: hover) {
   /* Mientras se arrastra una tarjeta, ninguna se despliega por hover. */
-  .cards:not(:has([data-dragging])) .card:hover > h2 { transform: translateY(16px) scale(var(--s)); }
-  .cards:not(:has([data-dragging])) .card:hover .card-text { opacity: 1; transform: none; transition-delay: 60ms; overflow-y: auto; }
   .cards:not(:has([data-dragging])) .card:hover .card-bar { opacity: 1; transform: none; pointer-events: auto; }
   .cards:not(:has([data-dragging])) .card:hover .card-project { opacity: 0; }
 }
