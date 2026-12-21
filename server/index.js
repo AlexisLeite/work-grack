@@ -81,6 +81,10 @@ async function readTask(req, { partial }) {
     if (typeof raw.urgent !== 'boolean') throw new HttpError(400, 'Prioridad inválida.');
     out.urgent = raw.urgent;
   }
+  if (raw.assignTo !== undefined) {
+    if (!partial || raw.assignment !== undefined) throw new HttpError(400, 'Asignación inválida.');
+    out.assignTo = text(raw.assignTo, 40, 'el responsable');
+  }
   if (raw.assignment !== undefined) {
     if (!partial || !['claim','release'].includes(raw.assignment)) throw new HttpError(400, 'Acción inválida.');
     out.assignment = raw.assignment;

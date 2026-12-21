@@ -428,3 +428,27 @@ html {scrollbar-gutter:stable}
   nav > a { padding: 3px; }
   .responsibility .menu { position: fixed; top: 60px; right: 10px; }
 }
+
+.assignees { width: min(360px, 92vw); max-height: 70dvh; padding: 12px; }
+.assignees header { padding-left: 10px; }
+.assignees small { display: block; margin: 0 10px 10px; overflow-wrap: anywhere; }
+.assignees > button { display: flex; align-items: center; gap: 10px; width: 100%; border-radius: 8px; padding: 10px; overflow-wrap: anywhere; }
+.assignees > button:hover { background: var(--hover); }
+.assignees > button[aria-pressed=true] { background: var(--track); }
+.assignees > button svg:last-child:not(:first-child) { margin-left: auto; }
+.card-bar { align-items: center; gap: clamp(4px, 2cqw, 8px); }
+.card-action { width: min(40px, 13cqw); height: min(40px, 13cqw); flex: none; }
+.card-action:first-child::after { left: 0; transform: none; }
+.card-action:last-child::after { left: auto; right: 0; transform: none; }
+@container (max-width: 365px) {
+  .card-bar:has(.timer[data-running]) { gap: 4px; }
+  .card-bar:has(.timer[data-running]) .card-action:not(.timer) { width: 11.5cqw; height: 11.5cqw; }
+  .card-action.timer[data-running] { height: 36px; padding: 0 7px; gap: 4px; font-size: 12px; }
+}
+@container (max-width: 310px) {
+  .card-action.timer[data-running] svg { width: 12px; height: 12px; }
+  .card-action.timer[data-running] { padding: 0 4px; }
+}
+@media (max-width: 370px) {
+  .cell-actions .icon { width: 27px; }
+}

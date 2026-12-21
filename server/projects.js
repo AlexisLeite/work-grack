@@ -93,8 +93,13 @@ export function scoped(db,base,user){
  const old=task(id);
  if(patch.projectId&&old!==patch.projectId){access(old,true);access(patch.projectId)}
  checkBody(patch.body);
- const {assignment,...changes}=patch;
- if (assignment==='claim') changes.assignedTo=user;
+ const {assignment,assignTo,...changes}=patch;
+ if (assignTo !== undefined) {
+   const member=db.prepare(`SELECT m.person FROM membership m JOIN person p ON p.id=m.person
+     WHERE m.project=? AND m.state IN ('owner','member') AND p.username=?`).get(patch.projectId ?? old,assignTo);
+   if (!member) fail(400,'El responsable debe participar en el proyecto.');
+   changes.assignedTo=member.person;
+ } else if (assignment==='claim') changes.assignedTo=user;
  else if (assignment==='release') {
    if(!db.prepare('SELECT 1 FROM task WHERE id=? AND assigned_to=?').get(id,user))fail(409,'La tarea ya no está a tu nombre.');
    changes.assignedTo=null;
