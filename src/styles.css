@@ -128,10 +128,6 @@ input:not([type=file]), select { min-height: 40px; padding: 0 12px; border-radiu
   .cards:not(:has([data-dragging])) .card:hover .card-bar { opacity: 1; transform: none; pointer-events: auto; }
   .cards:not(:has([data-dragging])) .card:hover .card-project { opacity: 0; }
 }
-.swatches { display: flex; gap: 2px; padding: 6px; border-radius: 99px; background: #FFF; }
-.swatches button { width: 23px; height: 28px; display: grid; place-items: center; background-clip: content-box !important; padding: 3px 1px; border-radius: 12px; }
-.swatches button:hover { padding: 1px 0; }
-.swatches svg { width: 14px; height: 14px; stroke-width: 3; }
 
 /* Markdown */
 .prose { overflow-wrap: anywhere; }
@@ -392,4 +388,43 @@ html {scrollbar-gutter:stable}
  .users .directory-bar strong {display:block}
  .user-line {flex-wrap:wrap;gap:6px}
  .link-info {flex-basis:100%}
+}
+
+.responsibility { position: relative; }
+.responsibility .menu { left: auto; right: 0; width: 196px; }
+.responsibility .menu button { display: flex; gap: 10px; align-items: center; padding: 9px; width: 100%; border-radius: 7px; }
+.responsibility .menu button:hover { background: var(--hover); }
+.responsibility .menu button svg + svg { margin-left: auto; width: 15px; }
+.responsibility .icon[data-active=true] { background: var(--track); color: var(--ink); }
+.card .priority { position: absolute; top: 9px; left: 9px; color: var(--ink); z-index: 1; transition: opacity 160ms, background-color 160ms; }
+.card .priority:hover { background: rgb(255 255 255 / .35); }
+.card .priority[aria-pressed=true] { color: #84211c; }
+.cell-actions .priority[aria-pressed=true] { color: var(--danger); }
+.card .assignee, .task-progress { position: absolute; display: flex; align-items: center; justify-content: center; border-radius: 20px; font-weight: 650; font-size: 12px; }
+.card .assignee { top: 12px; right: 12px; width: 30px; height: 30px; background: var(--ink); color: white; z-index: 1; }
+.task-progress { bottom: 16px; left: 14px; gap: 4px; padding: 3px 8px; background: rgb(255 255 255 / .38); transition: opacity 120ms; }
+.task-progress svg { width: 15px; height: 15px; }
+.card:has(.task-progress) .card-project { left: 92px; text-align: right; }
+.list-assignee { margin-left: 8px; overflow-wrap: anywhere; }
+.card:is([data-open], :has(:focus-visible)) .task-progress { opacity: 0; }
+@media (hover:hover) {
+  .cards:not(:has([data-dragging])) .card:hover .task-progress { opacity: 0; }
+  .card:not(:hover, [data-open], :focus-within) .priority[aria-pressed=false] { opacity: 0; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .responsibility .menu, .assignee, .task-progress, .list-assignee { animation: appear-login 160ms var(--ease); }
+}
+@media (max-width: 850px) {
+  nav { gap: 3px; padding-inline: 6px; }
+  nav > a { font-size: 0; padding: 4px; }
+  nav > a svg { display: block; }
+  nav .switcher { min-width: 0; }
+  nav .switcher h1 button { gap: 2px; padding-inline: 4px; }
+  nav .icon, nav .add-task { width: 28px; padding-inline: 0; }
+  .cell-actions .icon { width: 30px; }
+}
+@media (max-width: 410px) {
+  nav { gap: 1px; padding-inline: 3px; }
+  nav > a { padding: 3px; }
+  .responsibility .menu { position: fixed; top: 60px; right: 10px; }
 }

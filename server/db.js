@@ -20,7 +20,7 @@ export function openDb(path) {
   migrate(db);
   const TASK = `
     SELECT t.id, t.title, t.body_md AS body, s.code AS status, t.project_id AS projectId,
-           t.color_id AS colorId, t.position, t.created_at AS createdAt, t.updated_at AS updatedAt,
+           t.color_id AS colorId, t.urgent, (SELECT username FROM person WHERE id=t.assigned_to) AS assignee, t.position, t.created_at AS createdAt, t.updated_at AS updatedAt,
            (SELECT coalesce(round(sum(julianday(e.ended_at) - julianday(e.started_at)) * 86400000), 0)
               FROM time_entry e WHERE e.task_id = t.id AND e.ended_at IS NOT NULL) AS trackedMs,
            (SELECT e.started_at FROM time_entry e WHERE e.task_id = t.id AND e.ended_at IS NULL) AS timerStartedAt
@@ -46,10 +46,11 @@ export function openDb(path) {
       GROUP BY c.id ORDER BY count(t.id), c.id LIMIT 1`),
     // Las tareas nuevas, o que vuelven a estar en progreso, van al final del tablero.
     last: db.prepare('SELECT coalesce(max(position), 0) + 1 AS position FROM task'),
-    insert: db.prepare(`INSERT INTO task (title, body_md, project_id, status_id, color_id, position)
-      VALUES (?, ?, ?, (SELECT id FROM status WHERE code = ?), ?, (SELECT coalesce(max(position), 0) + 1 FROM task))`),
+    insert: db.prepare(`INSERT INTO task (title, body_md, project_id, status_id, color_id, urgent, position)
+      VALUES (?, ?, ?, (SELECT id FROM status WHERE code = ?), ?, ?, (SELECT coalesce(max(position), 0) + 1 FROM task))`),
     update: db.prepare(`UPDATE task SET title = ?, body_md = ?, project_id = ?,
-      status_id = (SELECT id FROM status WHERE code = ?), color_id = ?, position = ?,
+      status_id = (SELECT id FROM status WHERE code = ?), urgent = ?, position = ?,
+      assigned_to = CASE WHEN ? THEN ? ELSE assigned_to END,
       updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?`),
     remove: db.prepare('DELETE FROM task WHERE id = ?'),
     stopTimer: db.prepare(`UPDATE time_entry SET ended_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
@@ -96,8 +97,8 @@ export function openDb(path) {
       tasks: q.tasks.all(),
     }),
     // Una tarea nueva entra directo en progreso.
-    createTask: ({ title, body = '', projectId, status = 'in_progress', colorId }) => tx(() => {
-      const { lastInsertRowid } = q.insert.run(title, body, projectId, status, colorId ?? q.nextColor.get().id);
+    createTask: ({ title, body = '', projectId, status = 'in_progress', urgent = false }) => tx(() => {
+      const { lastInsertRowid } = q.insert.run(title, body, projectId, status, q.nextColor.get().id, Number(urgent));
       syncAttachments(lastInsertRowid, body);
       return q.task.get(lastInsertRowid);
     }),
@@ -108,7 +109,8 @@ export function openDb(path) {
       if (patch.position === undefined && patch.status === 'in_progress' && current.status !== 'in_progress') {
         next.position = q.last.get().position;
       }
-      q.update.run(next.title, next.body, next.projectId, next.status, next.colorId, next.position, id);
+      q.update.run(next.title, next.body, next.projectId, next.status, Number(next.urgent), next.position,
+        Number(patch.assignedTo !== undefined), patch.assignedTo ?? null, id);
       // Una tarea que sale de "en progreso" deja de cronometrarse.
       if (next.status !== 'in_progress') q.stopTimer.run(id);
       if (patch.body !== undefined) syncAttachments(id, next.body);

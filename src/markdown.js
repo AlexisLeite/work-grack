@@ -53,8 +53,19 @@ export const serialize = (content) => serializer.serialize(content);
 
 // Se dibuja desde el esquema de ProseMirror, así que el HTML escrito en la nota nunca se ejecuta.
 const dom = DOMSerializer.fromSchema(schema);
-export function renderInto(element, md) {
-  element.replaceChildren(dom.serializeFragment(parse(md).content));
+export function progress(doc) {
+  let done = 0, total = 0;
+  doc.descendants(node => {
+    if (node.type === schema.nodes.list_item && node.attrs.checked !== null) {
+      total++;
+      if (node.attrs.checked) done++;
+    }
+  });
+  return total ? `${done}/${total}` : '';
+}
+
+export function renderInto(element, doc) {
+  element.replaceChildren(dom.serializeFragment(doc.content));
   for (const a of element.querySelectorAll('a')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
   for (const img of element.querySelectorAll('img')) img.draggable = false;
 }

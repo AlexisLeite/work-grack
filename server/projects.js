@@ -14,6 +14,13 @@ export function migrate(db){
  db.exec("ALTER TABLE person ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK(role IN ('owner','user')); UPDATE person SET role='owner' WHERE username='alexis'");
  }
  if(!db.prepare("SELECT 1 FROM pragma_table_info('registration') WHERE name='nonce'").get())db.exec('ALTER TABLE registration ADD COLUMN nonce TEXT');
+ if(!db.prepare("SELECT 1 FROM pragma_table_info('task') WHERE name='assigned_to'").get()){
+ db.exec(`ALTER TABLE task ADD COLUMN assigned_to INTEGER REFERENCES person(id) ON DELETE SET NULL;
+ ALTER TABLE task ADD COLUMN urgent INTEGER NOT NULL DEFAULT 0 CHECK(urgent IN (0,1));
+ CREATE TRIGGER release_on_departure AFTER DELETE ON membership BEGIN
+   UPDATE task SET assigned_to=NULL WHERE project_id=OLD.project AND assigned_to=OLD.person;
+ END;`);
+ }
  for(const table of ['attachment','session','oauth_grant']){
  const cols=db.prepare('PRAGMA table_info('+table+')').all();
  if(cols.length&&!cols.some(c=>c.name==='person'))db.exec('ALTER TABLE '+table+' ADD COLUMN person INTEGER NOT NULL DEFAULT 1');
@@ -85,7 +92,14 @@ export function scoped(db,base,user){
  updateTask(id,patch){
  const old=task(id);
  if(patch.projectId&&old!==patch.projectId){access(old,true);access(patch.projectId)}
- checkBody(patch.body);return base.updateTask(id,patch)
+ checkBody(patch.body);
+ const {assignment,...changes}=patch;
+ if (assignment==='claim') changes.assignedTo=user;
+ else if (assignment==='release') {
+   if(!db.prepare('SELECT 1 FROM task WHERE id=? AND assigned_to=?').get(id,user))fail(409,'La tarea ya no está a tu nombre.');
+   changes.assignedTo=null;
+ } else if(patch.projectId && old!==patch.projectId) changes.assignedTo=null;
+ return base.updateTask(id,changes)
  },
  deleteTask(id){task(id);base.deleteTask(id)},
  setTimer(id,running){task(id);return base.setTimer(id,running)},

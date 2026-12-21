@@ -1,4 +1,5 @@
-import { parse } from './markdown.js';
+import { Claim, Priority } from './Responsibility.jsx';
+import { parse, progress } from './markdown.js';
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { Check, Play, Search, Trash2, ListFilter, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -9,7 +10,7 @@ const day = new Intl.DateTimeFormat('es-UY', { day: 'numeric', month: 'short', y
 function Preview({ body }) {
   const text = useMemo(() => {
     const doc = parse(body);
-    return doc.textBetween(0, doc.content.size, ' ', node => node.attrs.alt || '').trim();
+    return [progress(doc), doc.textBetween(0, doc.content.size, ' ', node => node.attrs.alt || '').trim()].filter(Boolean).join(' · ');
   }, [body]);
   return text && <small className="task-preview">{text}</small>;
 }
@@ -90,6 +91,7 @@ export default function List({ data, onUpdate, onDelete, onOpen }) {
                   <td className="cell-title">
                     <i style={{ background: colors.find((c) => c.id === t.colorId).hex }} />
                     <button onClick={() => onOpen(t)}>{t.title}</button>
+                    {t.assignee && <small className="list-assignee">@{t.assignee}</small>}
                     {t.body && <Preview body={t.body} />}
                   </td>
                   <td className="cell-project">{projects.find((p) => p.id === t.projectId)?.name}</td>
@@ -99,6 +101,8 @@ export default function List({ data, onUpdate, onDelete, onOpen }) {
                     {deleting === t.id
                       ? <button className="btn small danger" autoFocus onBlur={() => setDeleting(null)} onClick={() => onDelete(t)}>Eliminar</button>
                       : <>
+                        <Priority task={t} update={patch => onUpdate(t, patch)} />
+                        <Claim task={t} username={data.username} update={patch => onUpdate(t, patch)} />
                         {t.status !== 'in_progress' && icon(Play, 'Enviar a en progreso', () => onUpdate(t, { status: 'in_progress' }))}
                         {t.status !== 'done' && icon(Check, 'Completar', () => onUpdate(t, { status: 'done' }))}
                         {icon(Trash2, 'Eliminar', () => setDeleting(t.id))}

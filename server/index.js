@@ -57,7 +57,7 @@ const text = (value, max, what) => {
 
 async function readTask(req, { partial }) {
   const raw = await readJson(req);
-  const { statuses, colors, projects } = database.forUser(req.user).state();
+  const { statuses, projects } = database.forUser(req.user).state();
   const out = {};
   if (raw.title !== undefined || !partial) out.title = text(raw.title, 200, 'el título');
   if (raw.body !== undefined) {
@@ -76,9 +76,14 @@ async function readTask(req, { partial }) {
     if (!Number.isFinite(raw.position)) throw new HttpError(400, 'Posición inválida.');
     out.position = raw.position;
   }
-  if (raw.colorId !== undefined) {
-    if (!colors.some((c) => c.id === raw.colorId)) throw new HttpError(400, 'Color inválido.');
-    out.colorId = raw.colorId;
+  if (raw.colorId !== undefined) throw new HttpError(400, 'El color es automático.');
+  if (raw.urgent !== undefined) {
+    if (typeof raw.urgent !== 'boolean') throw new HttpError(400, 'Prioridad inválida.');
+    out.urgent = raw.urgent;
+  }
+  if (raw.assignment !== undefined) {
+    if (!partial || !['claim','release'].includes(raw.assignment)) throw new HttpError(400, 'Acción inválida.');
+    out.assignment = raw.assignment;
   }
   return out;
 }

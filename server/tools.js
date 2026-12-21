@@ -30,7 +30,7 @@ const fields = {
       "Descripción completa en Markdown, incluidas las listas de casillas.",
     ),
   projectId: id,
-  colorId: id.optional(),
+  urgent: z.boolean().optional(),
   status: z.enum(["pending", "in_progress", "done"]).optional(),
 };
 export async function serveTools(req, res, scopes, current, store, db, notify) {
@@ -87,8 +87,6 @@ export async function serveTools(req, res, scopes, current, store, db, notify) {
       !state.projects.some((p) => p.id === patch.projectId)
     )
       throw Error("Proyecto inexistente.");
-    if (patch.colorId && !state.colors.some((c) => c.id === patch.colorId))
-      throw Error("Color inexistente.");
     if (
       key &&
       patch.status &&
@@ -106,16 +104,19 @@ export async function serveTools(req, res, scopes, current, store, db, notify) {
   const filters = {
     projectId: id.optional().describe("ID de list_projects. Omitir para incluir todos los proyectos accesibles."),
     status: fields.status,
+    responsibility: z.enum(["mine","unassigned"]).optional(),
+    urgent: fields.urgent,
     offset: z.number().int().nonnegative().default(0).describe("Cantidad de resultados a omitir, desde cero."),
     limit: id.max(100).default(50).describe("Cantidad máxima por página."),
   };
-  function list({ projectId, status, query, offset, limit }) {
-    const rows = store
-      .state()
-      .tasks.filter(
+  function list({ projectId, status, responsibility, urgent, query, offset, limit }) {
+    const { tasks, username } = store.state();
+    const rows = tasks.filter(
         (t) =>
           (!projectId || t.projectId === projectId) &&
           (!status || status === t.status) &&
+          (urgent === undefined || Boolean(t.urgent) === urgent) &&
+          (!responsibility || (responsibility === "mine" ? t.assignee === username : !t.assignee)) &&
           (!query ||
             (t.title + " " + t.body)
               .toLowerCase()
@@ -150,7 +151,7 @@ export async function serveTools(req, res, scopes, current, store, db, notify) {
     "update_task",
     "Editar solo los campos indicados. Leer previamente el Markdown antes de reemplazarlo.",
     "write",
-    { ...fields, id, title: fields.title.optional(), projectId: id.optional() },
+    { ...fields, id, assignment: z.enum(["claim","release"]).optional().describe("claim toma la tarea para el usuario actual incluso si tenía otro responsable. release libera una tarea propia."), title: fields.title.optional(), projectId: id.optional() },
     ({ id, ...patch }) => {
       task(id);
       return save(id, patch);

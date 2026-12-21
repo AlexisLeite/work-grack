@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Check, Copy, Inbox, Palette, Pause, Timer } from 'lucide-react';
-import { renderInto } from './markdown.js';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Check, Copy, Inbox, ListChecks, Pause, Timer } from 'lucide-react';
+import { Claim, Priority } from './Responsibility.jsx';
+import { parse, progress, renderInto } from './markdown.js';
 
 
 const touch = () => matchMedia('(hover: none)').matches;
@@ -56,7 +57,7 @@ function useReorder(grid, items, onDrop) {
   }, [order]);
 
   const start = (e, id) => {
-    if (drag.current || e.button !== 0 || !e.isPrimary || e.target.closest('.card-bar, a, input')) return;
+    if (drag.current || e.button !== 0 || !e.isPrimary || e.target.closest('.card-bar, .priority, a, input')) return;
     const mouse = e.pointerType === 'mouse';
     // El texto de la tarjeta se desplaza: con el dedo, o con el mouse sobre su barra de scroll, no arrastra.
     const text = e.target.closest('.card-text');
@@ -167,12 +168,13 @@ function useNow(active) {
   return now;
 }
 
-function Card({ task, color, colors, projectName, onCopy, onUpdate, onOpen, onPointerDown, onShift, onTimer }) {
+function Card({ task, color, username, projectName, onCopy, onUpdate, onOpen, onPointerDown, onShift, onTimer }) {
   const card = useRef(null);
   const title = useRef(null);
   const body = useRef(null);
   const [open, setOpen] = useState(false); // en pantallas táctiles, el primer toque hace de hover
-  const [picking, setPicking] = useState(false);
+  const doc = useMemo(() => task.body ? parse(task.body) : null, [task.body]);
+  const count = useMemo(() => doc && progress(doc), [doc]);
 
   // El contenido arranca debajo del título ya achicado, mida las líneas que mida.
   useLayoutEffect(() => {
@@ -181,13 +183,13 @@ function Card({ task, color, colors, projectName, onCopy, onUpdate, onOpen, onPo
     observer.observe(title.current);
     return () => observer.disconnect();
   }, []);
-  useLayoutEffect(() => { if (task.body) renderInto(body.current, task.body); }, [task.body]);
+  useLayoutEffect(() => { if (doc) renderInto(body.current, doc); }, [doc]);
 
   // Se cierra al tocar o enfocar algo fuera de la tarjeta.
-  const expanded = open || picking;
+  const expanded = open;
   useEffect(() => {
     if (!expanded) return undefined;
-    const outside = (e) => { if (!card.current.contains(e.target)) { setPicking(false); setOpen(false); } };
+    const outside = (e) => { if (!card.current.contains(e.target)) { setOpen(false); } };
     document.addEventListener('pointerdown', outside);
     document.addEventListener('focusin', outside);
     return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside); };
@@ -205,32 +207,27 @@ function Card({ task, color, colors, projectName, onCopy, onUpdate, onOpen, onPo
   return (
     <article ref={card} className="card" data-open={expanded || undefined} data-running={running || undefined}
       style={{ '--c': color.hex, viewTransitionName: `task-${task.id}` }}
-      onMouseLeave={() => !touch() && setPicking(false)}
       data-id={task.id} onPointerDown={onPointerDown} onDragStart={(e) => e.preventDefault()}
       onKeyDown={(e) => {
-        if (e.key === 'Escape') setPicking(false);
+        if (e.key === 'Escape') setOpen(false);
         // Alt + flechas mueve la tarjeta con el teclado.
         const step = e.altKey && { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
         if (step) { e.preventDefault(); onShift(step); }
       }}
       onClick={(e) => {
-        if (e.target.closest('a, .card-bar')) return;
-        if (picking) {setPicking(false);return;}
+        if (e.target.closest('a, .card-bar, .priority')) return;
         if (touch() && !open) setOpen(true);
         else onOpen();
       }}>
+      <Priority task={task} update={onUpdate} />
+      {task.assignee && <span className="assignee" title={task.assignee} aria-label={'Responsable · ' + task.assignee}>
+        {task.assignee.slice(0, 2).toUpperCase()}
+      </span>}
+      {count && <span className="task-progress"><ListChecks />{count}</span>}
       <h2 ref={title}><button title="Abrir tarea (Alt + flechas para moverla)">{task.title}</button></h2>
       {task.body ? <div ref={body} className="card-text prose" /> : <p className="card-text none">Sin descripción</p>}
       {meta && <span className="card-project">{running && <i className="live-dot" />}{meta}</span>}
       <div className="card-bar">
-        {picking ? (
-          <div className="swatches" role="group" aria-label="Color de la tarjeta">
-            {colors.map((c) => (
-              <button key={c.id} style={{ background: c.hex }} title={c.name} aria-label={c.name} aria-pressed={c.id === color.id}
-                onClick={() => onUpdate({ colorId: c.id })}>{c.id === color.id && <Check />}</button>
-            ))}
-          </div>
-        ) : <>
           <button className="card-action timer" data-running={running || undefined} aria-pressed={running}
             aria-label={running ? 'Pausar cronómetro' : 'Cronometrar dedicación'} data-tip={running ? 'Pausar cronómetro' : 'Cronometrar dedicación'}
             onClick={() => onTimer(!running)}>
@@ -239,8 +236,7 @@ function Card({ task, color, colors, projectName, onCopy, onUpdate, onOpen, onPo
           {action(Check, 'Completar', () => onUpdate({ status: 'done' }))}
           {action(Inbox, 'Enviar a pendientes', () => onUpdate({ status: 'pending' }))}
           {action(Copy, 'Copiar prompt', onCopy)}
-          {action(Palette, 'Cambiar color', () => setPicking(true))}
-        </>}
+          <Claim card task={task} username={username} update={onUpdate} />
       </div>
     </article>
   );
@@ -282,7 +278,7 @@ export default function Work({ data, notify, onUpdate, onOpen, onMove, onTimer }
       {doing.length ? (
         <div className="cards" ref={grid}>
           {shown.map((t) => (
-            <Card key={t.id} task={t} colors={colors} color={colors.find((c) => c.id === t.colorId)}
+            <Card key={t.id} task={t} username={data.username} color={colors.find((c) => c.id === t.colorId)}
               projectName={!activeProjectId && projects.find((p) => p.id === t.projectId)?.name}
               onCopy={() => copyPrompt(t)}
               onUpdate={(patch) => onUpdate(t, patch)} onOpen={() => onOpen(t)}

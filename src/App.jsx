@@ -1,3 +1,4 @@
+import { Responsibility } from './Responsibility.jsx';
 import Users from './Users.jsx';
 import Projects from './Projects.jsx';
 import ProjectSwitcher from './ProjectSwitcher.jsx';
@@ -178,7 +179,17 @@ export default function App() {
   useEffect(() => {
     if (drawer && (!data.projects.length || (drawer.task && !editing))) setDrawer(null);
   }, [drawer, data, editing]);
-  const common = { data, onUpdate: updateTask, onOpen: (task) => setDrawer({ task }), onNew: () => setDrawer({ task: null }) };
+  const [filter, setFilter] = useState('all');
+  const filterKey = data && 'work.responsibility.' + data.username;
+  useEffect(() => {
+    if (!filterKey) return;
+    const saved = localStorage.getItem(filterKey);
+    if (['mine', 'free'].includes(saved)) setFilter(saved);
+  }, [filterKey]);
+  const visible = !data || filter === 'all' ? data : {
+    ...data, tasks: data.tasks.filter(t => filter === 'mine' ? t.assignee === data.username : !t.assignee),
+  };
+  const common = { data: visible, onUpdate: updateTask, onOpen: (task) => setDrawer({ task }), onNew: () => setDrawer({ task: null }) };
 
   return (
     <>
@@ -188,6 +199,11 @@ export default function App() {
         <a href="#/proyectos" aria-current={page === 'projects' ? 'page' : undefined} aria-label="Proyectos" title="Proyectos"><Folder />Proyectos{page === 'projects' && <i className="tab-line" />}</a>
         {data?.role==='owner' && <a href="#/usuarios" aria-current={page==='users'?'page':undefined} aria-label="Usuarios" title="Usuarios"><UsersRound/>Usuarios{page==='users'&&<i className="tab-line"/>}</a>}
         {data?.projects.length>0 && <ProjectSwitcher projects={data.projects} tasks={data.tasks} activeId={data.activeProjectId} {...projectActions} />}
+        {data?.projects.length>0 && ['work','list'].includes(page) &&
+          <Responsibility value={filter} select={value => {
+            localStorage.setItem(filterKey, value);
+            animate(() => setFilter(value));
+          }} />}
         {data?.projects.length>0 && !['projects','users'].includes(page) && <button className="btn primary add-task" title="Nueva tarea" aria-label="Nueva tarea" onClick={common.onNew}><Plus /></button>}
         {theme && <button className="icon" title={themeLabel} aria-label={themeLabel} onClick={changeTheme}><theme.Icon /></button>}
         <button className="icon" style={{marginLeft:0}} title="Integraciones MCP" aria-label="Integraciones MCP" onClick={()=>showIntegrations(true)}><Plug /></button>
